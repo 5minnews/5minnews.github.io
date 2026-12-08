@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5min NEWS 오분신문</title>
+<meta name="claude:search" content="매일 아침 주요 뉴스를 제목 한 줄과 요약 한 줄로 모아 5분 안에 읽게 만든 한 장짜리 신문입니다. 오늘의 1면, 세계, 국내, 기독교, 경제·내 지갑, 요즘 핫이슈, 오늘의 좋은 소식, 오늘의 한 단어와 날씨가 실립니다. 조간·화보·옛날 신문 세 가지 레트로 모양과 글씨 크기를 골라 두면 다음에도 그대로 열리고, 지난 신문도 날짜별로 볼 수 있습니다. 아침 뉴스 브리핑, 뉴스레터.">
+<meta name="description" content="바빠도, 관심 없어도 5분이면 세상 돌아가는 게 보이는 아침 한 장 신문">
+<meta property="og:type" content="website">
+<meta property="og:title" content="오분신문 — 5분이면 읽는 아침 신문">
+<meta property="og:description" content="바빠도, 관심 없어도 5분이면 세상 돌아가는 게 보입니다. 매일 아침 8시 발행.">
+<meta property="og:url" content="https://jdh0818.github.io/5min-news/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=Do+Hyeon&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+/* VOICE everyday: 아침 식탁에서 펼치는 얇은 신문 한 장, 조용하고 친근하게
+   IDEA 활판 신문의 제호·괘선·단 구성, 끝에 찍는 붉은 확인 도장. 모양 A 조간 / B 70년대 주말 화보 / C 70년대 한국 신문
+   PICTURE 신문 1면 그 자체: 제호와 날씨 상자, 크게 짠 오늘의 1면 기사
+   COLOUR A 누런 신문지·먹·인주 빨강 / B 겨자색·고동색·주황 / C 바랜 종이·청먹·벽돌색
+   TYPE 제목 Noto Serif KR 900(B는 Do Hyeon), 본문은 읽기 쉬운 Pretendard
+   LAYOUT 폰은 한 단, 넓은 화면은 1면 아래 두 단. B는 둥근 상자 카드, C는 코너 이름을 세로 상자로 */
+:root{color-scheme:light dark;--bg:light-dark(#e9dfc9,#1a1713);--paper:light-dark(#f7f0e1,#24201a);--ink:light-dark(#1b1814,#efe7d4);--soft:light-dark(#5e5547,#b9ae96);--rule:light-dark(#1b1814,#d9cfb8);--red:light-dark(#b0241b,#e8695d);--tint:light-dark(#ebe1c9,#2e2921);--head:"Noto Serif KR","AppleMyungjo",serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+body[data-v=b]{--bg:light-dark(#e8b84a,#120c07);--paper:light-dark(#fcf4de,#22180f);--ink:light-dark(#3a2212,#f6e7c8);--soft:light-dark(#76563c,#c9ad8a);--rule:light-dark(#3a2212,#e9d3ad);--red:light-dark(#d4511f,#ff8a5c);--tint:light-dark(#f6e3b4,#33251a);--head:"Do Hyeon","Pretendard Variable",sans-serif}
+body[data-v=c]{--bg:light-dark(#d8cba8,#14171d);--paper:light-dark(#efe4c6,#1d2129);--ink:light-dark(#1f2a44,#e4dcc4);--soft:light-dark(#55607a,#a9b0c0);--rule:light-dark(#1f2a44,#c9c1a8);--red:light-dark(#a3361f,#e07a5f);--tint:light-dark(#e4d7b4,#262b35)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
+a{color:inherit}
+button{font-family:inherit}
+.pick{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;padding:10px 16px;background:var(--bg);font-size:14px}
+.pick>span{color:var(--soft)}
+.pick button{font-weight:600;font-size:14px;line-height:1;min-height:40px;padding:0 14px;border:1px solid var(--soft);background:transparent;color:var(--ink);border-radius:999px;cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.pick button:focus-visible,.tools button:focus-visible,.nav button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.pick .sep{width:1px;height:24px;background:var(--soft);opacity:.5;margin:0 4px}
+.pnote{flex-basis:100%;text-align:center;color:var(--soft);font-size:13px}
+.sheet{max-width:1040px;margin:0 auto;background:var(--paper);min-height:100vh;padding:16px max(4vw,16px) 40px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent)}
+body.big .sheet{zoom:1.15}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--soft);border-bottom:1px solid var(--rule);padding-bottom:6px}
+.mast{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0 8px}
+.name h1{margin:0;font:400 clamp(44px,10vw,96px)/1 "UnifrakturMaguntia",serif}
+.name p{margin:6px 0 0;font:700 clamp(14px,2.2vw,17px)/1.35 var(--head)}
+.vname{display:none}
+.wx{display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 10px;border:1px solid var(--rule);padding:8px 12px;text-decoration:none}
+.wx:empty{display:none}
+.wx svg{grid-row:span 2;width:40px;height:40px}
+.wx b{font-weight:800;font-size:22px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wx small{font-size:13px;color:var(--soft);white-space:nowrap}
+.dbl{border:0;border-top:3px solid var(--rule);border-bottom:1px solid var(--rule);height:6px;margin:4px 0 0}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.meta b{font-weight:800}
+.tools{display:flex;gap:6px}
+.tools button{min-height:40px;padding:0 12px;border:1px solid var(--rule);background:transparent;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer}
+.tools button:hover{background:var(--tint)}
+.old{background:var(--red);color:#fff;padding:10px 14px;margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
+.old button{background:#fff;color:var(--red);border:0;min-height:36px;padding:0 12px;font-weight:800;cursor:pointer}
+.bar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px;padding:6px 0}
+.links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
+.links button{flex:none;border:0;background:transparent;color:var(--ink);font-size:15px;font-weight:600;padding:8px 10px;white-space:nowrap;cursor:pointer}
+.links button:hover,.links button:focus-visible{background:var(--tint);outline:none}
+.count{flex:none;font-size:14px;font-weight:700;color:var(--red);padding:6px 0 6px 10px;border-left:1px solid var(--rule);white-space:nowrap}
+[id^="s-"]{scroll-margin-top:64px}
+.state{padding:60px 0;text-align:center;color:var(--soft);font-size:18px}
+.lead{padding:22px 0 18px;border-bottom:3px double var(--rule)}
+.kicker{display:inline-block;font-weight:700;font-size:14px;line-height:1;color:var(--paper);background:var(--ink);padding:6px 9px;margin-bottom:12px}
+.lead h2{margin:0 0 12px;font:900 clamp(30px,5.4vw,46px)/1.2 var(--head);letter-spacing:-.02em;text-wrap:balance}
+.lead .sum{font-size:18px;margin:0 0 14px;max-width:60ch}
+.why{border-left:3px solid var(--red);background:var(--tint);padding:10px 14px;margin:0 0 12px;max-width:60ch}
+.why b{color:var(--red)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px}
+@media(min-width:880px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols>section:nth-child(odd){border-right:1px solid var(--rule);padding-right:20px;margin-right:-20px}}
+section{padding:16px 0 4px;border-bottom:1px solid var(--rule)}
+section h3{margin:0 0 2px;font:900 22px/1.2 var(--head);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+section h3 small{font-weight:400;font-size:14px;font-family:"Pretendard Variable",sans-serif;color:var(--soft)}
+ol{list-style:none;margin:0;padding:0}
+li.item{display:grid;grid-template-columns:1.7em minmax(0,1fr);padding:11px 0;border-top:1px dotted color-mix(in srgb,var(--ink) 40%,transparent)}
+li.item:first-child{border-top:0}
+.no{font:900 19px/1.35 var(--head);color:var(--soft)}
+.item h4,.good h4{margin:0 0 2px;font-weight:800;font-size:18px;line-height:1.4;letter-spacing:-.01em}
+.item p,.good p{margin:0;color:var(--soft);font-size:16px}
+.item a,.good a{text-decoration:none}
+.item a:hover h4,.item a:focus-visible h4,.good a:hover h4{text-decoration:underline;text-underline-offset:3px}
+.item a:focus-visible,.good a:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.go{white-space:nowrap;color:var(--red);font-weight:700;font-size:14px}
+.more{font-size:15px;font-weight:700;color:var(--red);text-decoration:none}
+.read .no{color:var(--red)}
+.good{margin:22px 0 0;padding:16px 18px;background:var(--tint);border-top:3px solid var(--red)}
+.good .lab,.word .lab{font-size:14px;font-weight:700;color:var(--red);display:block;margin-bottom:4px}
+.word{margin:16px 0 0;border:1px solid var(--rule);padding:16px 18px;display:grid;gap:4px}
+.word h3{margin:0;font:900 24px/1.25 var(--head)}
+.word p{margin:0}
+.end{text-align:center;padding:30px 0 10px}
+.done{font-weight:800;font-size:18px;color:var(--ink);background:transparent;border:2px solid var(--ink);padding:12px 22px;min-height:48px;cursor:pointer}
+.done:hover,.done:focus-visible{background:var(--ink);color:var(--paper);outline:none}
+.stamp{display:none;margin:0 auto;width:140px;height:140px;border:4px double var(--red);border-radius:50%;color:var(--red);font:900 24px/1.2 var(--head);align-items:center;justify-content:center;flex-direction:column;transform:rotate(-12deg)}
+.stamp small{font-weight:700;font-size:14px;font-family:"Pretendard Variable",sans-serif}
+.end.on .stamp{display:flex;animation:press .35s ease-out}
+.end.on .done{display:none}
+.streak{margin:14px 0 0;font-size:15px;color:var(--soft);min-height:1.5em}
+@keyframes press{from{transform:rotate(-12deg) scale(1.6);opacity:0}to{transform:rotate(-12deg) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.end.on .stamp{animation:none}}
+.nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:3px double var(--rule);margin-top:18px;padding-top:12px}
+.nav button{min-height:44px;padding:0 14px;border:1px solid var(--rule);background:transparent;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
+.nav button:disabled{opacity:.35;cursor:default}
+.arch{margin-top:12px}
+.arch summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.arch ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(9em,1fr));gap:4px}
+.arch a{display:block;padding:8px 10px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);text-decoration:none;font-variant-numeric:tabular-nums}
+.arch a[aria-current]{background:var(--ink);color:var(--paper)}
+footer{font-size:13px;color:var(--soft);margin-top:16px;display:grid;gap:4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;font-size:15px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+/* B 화보 */
+body[data-v=b] .top{background:var(--ink);color:var(--paper);border:0;margin:0 calc(-1*max(4vw,16px));padding:7px max(4vw,16px)}
+body[data-v=b] .name h1{font:400 clamp(52px,12vw,108px)/.95 "Do Hyeon",sans-serif;color:var(--ink);text-shadow:4px 4px 0 var(--red)}
+body[data-v=b] .name p{font-weight:400}
+body[data-v=b] .wx{border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);background:var(--tint)}
+body[data-v=b] .dbl{border-top:6px solid var(--red);border-bottom:2px solid var(--ink);height:12px}
+body[data-v=b] .lead{background:var(--tint);border:2px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:20px;margin:18px 6px 8px 0}
+body[data-v=b] .lead h2{font-weight:400;line-height:1.15}
+body[data-v=b] .kicker{background:var(--red);border-radius:999px;padding:7px 12px}
+body[data-v=b] .why{background:var(--paper);border-radius:10px}
+body[data-v=b] .cols{gap:0 22px}
+body[data-v=b] .cols>section{border:2px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:14px 16px 8px;margin:16px 6px 4px 0}
+@media(min-width:880px){body[data-v=b] .cols>section:nth-child(odd){padding-right:16px;margin-right:6px;border-right:2px solid var(--ink)}}
+body[data-v=b] section h3{font-weight:400;font-size:24px}
+body[data-v=b] section h3 small{font-size:13px}
+body[data-v=b] .no{font:800 13px/26px "Pretendard Variable",sans-serif;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);color:var(--ink);text-align:center}
+body[data-v=b] .read .no{background:var(--red);border-color:var(--red);color:#fff}
+body[data-v=b] .good,body[data-v=b] .word{border:2px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);margin-right:6px}
+body[data-v=b] .word{background:var(--tint)}
+body[data-v=b] .word h3{font-weight:400}
+body[data-v=b] .done{border-radius:999px;box-shadow:4px 4px 0 var(--red)}
+/* C 옛날 신문 */
+body[data-v=c] .name h1{display:none}
+body[data-v=c] .mast{grid-template-columns:auto minmax(0,1fr) auto}
+body[data-v=c] .vname{display:block;writing-mode:vertical-rl;font:900 clamp(30px,7vw,46px)/1 var(--head);letter-spacing:.08em;background:var(--ink);color:var(--paper);padding:12px 8px}
+body[data-v=c] .name p{font-size:clamp(15px,2.6vw,20px);line-height:1.5}
+body[data-v=c] .name p::before{content:"5min NEWS";display:block;font:900 13px/1 "Pretendard Variable",sans-serif;letter-spacing:.06em;color:var(--red);margin-bottom:6px}
+body[data-v=c] .wx{border-width:2px}
+body[data-v=c] section{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;padding:14px 0}
+body[data-v=c] section h3{writing-mode:vertical-rl;background:var(--ink);color:var(--paper);font-size:20px;padding:12px 0;margin:0;align-self:start;align-items:center;letter-spacing:.06em}
+body[data-v=c] section h3 small{display:none}
+body[data-v=c] .lead{border:2px solid var(--rule);padding:16px;margin-top:14px}
+body[data-v=c] .kicker{background:var(--red)}
+body[data-v=c] .no{color:var(--red)}
+body[data-v=c] .read .no{color:var(--ink)}
+body[data-v=c] .good{border:2px solid var(--rule);border-top-width:4px}
+@media(max-width:600px){body{font-size:16px}.lead .sum{font-size:17px}.mast{grid-template-columns:minmax(0,1fr)}.wx{justify-self:start}body[data-v=c] .mast{grid-template-columns:auto minmax(0,1fr)}body[data-v=c] .wx{grid-column:1/-1}.meta{align-items:flex-start}}
+</style>
+</head>
+<body data-v="a">
+<div class="pick" role="group" aria-label="신문 모양과 글씨 크기"><span>신문 모양</span>
+  <button type="button" data-v="a" aria-pressed="true">A 조간</button>
+  <button type="button" data-v="b" aria-pressed="false">B 화보</button>
+  <button type="button" data-v="c" aria-pressed="false">C 옛날 신문</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button type="button" id="bigBtn" aria-pressed="false">가 글씨 크게</button>
+  <small id="pickNote" class="pnote" aria-live="polite" hidden></small>
+</div>
+<div class="sheet">
+  <div class="top"><span id="dateLine">오늘의 신문</span><span>아침 8시 발행</span></div>
+  <header class="mast">
+    <div class="vname">오분신문</div>
+    <div class="name">
+      <h1>5min News</h1>
+      <p>오분신문 — 바빠도, 관심 없어도, 5분이면 세상 돌아가는 게 보입니다</p>
+    </div>
+    <a class="wx" id="wx" href="https://www.weather.go.kr/" target="_blank" rel="noopener" aria-label="오늘 날씨, 기상청에서 자세히"></a>
+  </header>
+  <hr class="dbl">
+  <div class="meta"><span id="metaLine"><b>오늘 읽는 데 약 5분</b></span><span class="tools"><button type="button" id="shareBtn">친구에게 공유</button></span></div>
+  <div id="oldBox"></div>
+  <nav class="bar" aria-label="코너 바로가기"><div class="links" id="links"></div><span class="count" id="count"></span></nav>
+
+  <main id="paper"><p class="state">신문을 펼치는 중이에요…</p></main>
+
+  <div class="nav" id="nav" hidden>
+    <button type="button" id="prevBtn">← 이전 신문</button>
+    <button type="button" id="nextBtn">다음 신문 →</button>
+  </div>
+  <details class="arch" id="arch" hidden><summary>지난 신문 모아 보기 (90일 보관)</summary><ul id="archList"></ul></details>
+
+  <footer>
+    <span>기사는 원문을 옮기지 않고 오분신문이 직접 요약했습니다. 제목을 누르면 한국어 원문 기사로 이동합니다.</span>
+    <span>지난 신문은 90일 동안 보관됩니다.</span>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https:\/\//.test(String(u||"")) ? esc(u) : "#";
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const WD = ["일","월","화","수","목","금","토"];
+const parts = s => s.split("-").map(Number);
+const dayNum = s => { const [y,m,d] = parts(s); return Math.round(Date.UTC(y,m-1,d)/864e5); };
+const wd = s => { const [y,m,d] = parts(s); return WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()]; };
+const longDate = s => { const [y,m,d] = parts(s); return `${y}년 ${m}월 ${d}일 ${wd(s)}요일`; };
+const shortDate = s => { if(!s) return ""; const [,m,d] = parts(s); return `${m}.${String(d).padStart(2,"0")}`; };
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
+const $ = id => document.getElementById(id);
+const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(()=>t.classList.remove("on"), 2200); };
+
+/* 모양·글씨 크기: 고르면 기억 */
+const LOOK = "5min-look", SIZE = "5min-size";
+const lookBtns = [...document.querySelectorAll(".pick button[data-v]")];
+const setLook = v => {
+  if (!["a","b","c"].includes(v)) v = "a";
+  document.body.dataset.v = v;
+  lookBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+};
+const note = msg => { const n = $("pickNote"); n.textContent = msg; n.hidden = false; };
+lookBtns.forEach(b => b.addEventListener("click", () => { setLook(b.dataset.v); store.set(LOOK, b.dataset.v); note("다음에 열 때도 이 모양으로 열려요"); }));
+const setBig = on => { document.body.classList.toggle("big", on); $("bigBtn").setAttribute("aria-pressed", String(on)); };
+$("bigBtn").addEventListener("click", () => { const on = !document.body.classList.contains("big"); setBig(on); store.set(SIZE, on ? "big" : "normal"); note(on ? "글씨를 크게 했어요. 다음에도 크게 열려요" : "글씨를 보통으로 돌렸어요"); });
+const h0 = location.hash.slice(1);
+setLook(["a","b","c"].includes(h0) ? h0 : store.get(LOOK, "a"));
+setBig(store.get(SIZE, "normal") === "big");
+
+/* 날씨 그림 */
+const cloud = y => `<path d="M11 ${y}h19a7 7 0 0 0 0-14 9 9 0 0 0-17-2 8 8 0 0 0-2 16z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>`;
+const icons = {
+  sun:'<circle cx="20" cy="20" r="8" fill="var(--red)"/><g stroke="var(--red)" stroke-width="2.5" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M8 32l3.5-3.5M28.5 11.5L32 8"/></g>',
+  partly:'<circle cx="14" cy="13" r="6" fill="var(--red)"/>' + cloud(31),
+  cloud: cloud(29),
+  rain: cloud(24) + '<g stroke="var(--red)" stroke-width="2.5" stroke-linecap="round"><path d="M14 29l-2 5M21 29l-2 5M28 29l-2 5"/></g>',
+  snow: cloud(24) + '<g fill="var(--red)"><circle cx="13" cy="31" r="2"/><circle cx="20" cy="34" r="2"/><circle cx="27" cy="31" r="2"/></g>'
+};
+
+let dates = [], cur = null, readObs = null;
+
+const render = ed => {
+  cur = ed.date;
+  document.title = `오분신문 ${shortDate(ed.date)}`;
+  $("dateLine").textContent = longDate(ed.date);
+  const w = ed.weather;
+  $("wx").innerHTML = w ? `<svg viewBox="0 0 40 40" aria-hidden="true">${icons[w.sky]||icons.cloud}</svg><b>${esc(w.lo)}° / ${esc(w.hi)}°</b><small>${esc(w.city)} · ${esc(w.label)}</small>` : "";
+  const secs = ed.sections || [];
+  const total = 1 + secs.reduce((n,s)=>n+s.items.length,0) + (ed.good ? 1 : 0);
+  $("metaLine").innerHTML = `<b>오늘 읽는 데 약 5분</b> · 뉴스 ${total}개`;
+  const isLatest = ed.date === dates[0];
+  $("oldBox").innerHTML = isLatest ? "" : `<div class="old"><span>${esc(longDate(ed.date))} 신문을 보고 있어요</span><button type="button" id="toLatest">오늘 신문 보기</button></div>`;
+  if (!isLatest) $("toLatest").addEventListener("click", () => go(dates[0]));
+
+  const src = it => `<span class="go">${esc(it.src)}${it.d ? " · " + esc(shortDate(it.d)) : ""} →</span>`;
+  const L = ed.lead;
+  let html = `<article class="lead" id="s-lead" data-k="lead"><span class="kicker">오늘의 1면</span><h2>${esc(L.t)}</h2><p class="sum">${esc(L.s)}</p>` +
+    (L.why ? `<p class="why"><b>왜 중요해?</b> ${esc(L.why)}</p>` : "") +
+    `<a class="more" href="${safeUrl(L.url)}" target="_blank" rel="noopener">${esc(L.src)} 기사 자세히 보기 →</a></article>`;
+  html += `<div class="cols">` + secs.map(sec =>
+    `<section id="s-${esc(sec.id)}"><h3>${esc(sec.name)} <small>${esc(sec.note)}</small></h3><ol>` +
+    sec.items.map((it,i) => `<li class="item" data-k="${esc(sec.id)}-${i}"><span class="no">${i+1}</span><a href="${safeUrl(it.url)}" target="_blank" rel="noopener"><h4>${esc(it.t)}</h4><p>${esc(it.s)} ${src(it)}</p></a></li>`).join("") +
+    `</ol></section>`).join("") + `</div>`;
+  if (ed.good) html += `<aside class="good" id="s-good" data-k="good"><span class="lab">오늘의 좋은 소식</span><a href="${safeUrl(ed.good.url)}" target="_blank" rel="noopener"><h4>${esc(ed.good.t)}</h4><p>${esc(ed.good.s)} ${src(ed.good)}</p></a></aside>`;
+  if (ed.word) html += `<aside class="word" id="s-word"><span class="lab">오늘의 교양 한 단어</span><h3>${esc(ed.word.w)}</h3><p>${esc(ed.word.d)}</p></aside>`;
+  html += `<div class="end" id="end"><button class="done" id="done" type="button">오늘 신문 다 읽었어요</button><div class="stamp" aria-live="polite">완독<small>${esc(shortDate(ed.date))}</small></div><p class="streak" id="streak"></p></div>`;
+  $("paper").innerHTML = html;
+
+  const jump = [["s-lead","1면"], ...secs.map(s=>["s-"+s.id, s.name]), ...(ed.good?[["s-good","좋은 소식"]]:[]), ...(ed.word?[["s-word","한 단어"]]:[])];
+  $("links").innerHTML = jump.map(([id,n]) => `<button type="button" data-t="${esc(id)}">${esc(n)}</button>`).join("");
+
+  /* 읽은 개수 */
+  const SEEN = "5min-seen-" + ed.date;
+  const seen = new Set(store.get(SEEN, []));
+  const paint = () => { $("count").textContent = `읽음 ${Math.min(seen.size,total)} / ${total}`; };
+  const targets = [...document.querySelectorAll("#paper [data-k]")];
+  targets.forEach(el => { if (seen.has(el.dataset.k)) el.classList.add("read"); });
+  paint();
+  if (readObs) readObs.disconnect();
+  if ("IntersectionObserver" in window) {
+    readObs = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { seen.add(e.target.dataset.k); e.target.classList.add("read"); store.set(SEEN, [...seen]); paint(); readObs.unobserve(e.target); }
+    }), {threshold:.8});
+    targets.forEach(el => readObs.observe(el));
+  }
+
+  /* 완독 도장 */
+  const showStreak = () => {
+    const days = store.get("5min-done", []).map(dayNum).sort((a,b)=>b-a);
+    let run = 0, c = dayNum(ed.date);
+    for (const d of days) { if (d === c) { run++; c--; } else if (d < c) break; }
+    $("streak").textContent = run > 1 ? `${run}일 연속 완독 중이에요. 내일 아침 8시에 또 만나요.` : "오늘 몫 끝! 내일 아침 8시에 또 만나요.";
+  };
+  if (store.get("5min-done", []).includes(ed.date)) { $("end").classList.add("on"); showStreak(); }
+  $("done").addEventListener("click", () => {
+    const done = store.get("5min-done", []);
+    if (!done.includes(ed.date)) { done.push(ed.date); store.set("5min-done", done.slice(-120)); }
+    $("end").classList.add("on"); showStreak();
+  });
+
+  /* 이전·다음, 지난 신문 */
+  const i = dates.indexOf(ed.date);
+  $("nav").hidden = false;
+  $("prevBtn").disabled = i < 0 || i >= dates.length - 1;
+  $("nextBtn").disabled = i <= 0;
+  $("arch").hidden = dates.length < 2;
+  $("archList").innerHTML = dates.map(d => `<li><a href="#${esc(d)}"${d===ed.date?' aria-current="date"':""}>${esc(shortDate(d))} (${wd(d)})</a></li>`).join("");
+};
+
+const load = async d => {
+  const r = await fetch(`editions/${d}.json`, {cache:"no-cache"});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+};
+const go = async d => {
+  try {
+    const ed = await load(d);
+    render(ed);
+    if (location.hash.slice(1) !== d && d !== dates[0]) { try{history.replaceState(null,"","#"+d)}catch(e){} }
+    if (d === dates[0] && isDate(location.hash.slice(1))) { try{history.replaceState(null,"",location.pathname)}catch(e){} }
+    scrollTo(0,0);
+  } catch (e) {
+    $("paper").innerHTML = `<p class="state">그날 신문을 찾지 못했어요. <button type="button" class="done" id="retry">오늘 신문 보기</button></p>`;
+    $("retry").addEventListener("click", () => go(dates[0]));
+  }
+};
+
+$("links").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) $(b.dataset.t)?.scrollIntoView({behavior:"smooth", block:"start"}); });
+$("prevBtn").addEventListener("click", () => { const i = dates.indexOf(cur); if (i >= 0 && i < dates.length-1) go(dates[i+1]); });
+$("nextBtn").addEventListener("click", () => { const i = dates.indexOf(cur); if (i > 0) go(dates[i-1]); });
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (isDate(h) && h !== cur) go(h); else if (["a","b","c"].includes(h)) setLook(h); });
+
+$("shareBtn").addEventListener("click", async () => {
+  const base = location.href.split("#")[0];
+  const url = cur && cur !== dates[0] ? `${base}#${cur}` : base;
+  const head = document.querySelector(".lead h2")?.textContent || "";
+  const text = `오늘의 오분신문 ☕ ${head}`;
+  try {
+    if (navigator.share) { await navigator.share({title:"오분신문", text, url}); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("링크를 복사했어요. 카톡에 붙여 넣어 보내세요"); }
+  catch (e) { toast("복사가 막혀 있어요. 주소창의 주소를 복사해 주세요"); }
+});
+
+(async () => {
+  try {
+    const r = await fetch("editions/index.json", {cache:"no-cache"});
+    const idx = await r.json();
+    dates = (idx.dates || []).filter(isDate).sort().reverse();
+    if (!dates.length) throw new Error("empty");
+    const h = location.hash.slice(1);
+    go(isDate(h) && dates.includes(h) ? h : dates[0]);
+  } catch (e) {
+    $("paper").innerHTML = `<p class="state">신문을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>`;
+  }
+})();
+}
+</script>
+</body>
+</html>

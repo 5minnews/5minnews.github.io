@@ -94,6 +94,11 @@ section{padding:16px 0 4px;border-bottom:1px solid var(--rule)}
 section h3{margin:0 0 2px;font:900 22px/1.2 var(--head);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 section h3 small{font-weight:400;font-size:14px;font-family:"Pretendard Variable",sans-serif;color:var(--soft)}
 ol{list-style:none;margin:0;padding:0}
+li.item[hidden]{display:none!important}
+.moreb{display:block;margin:8px auto 2px;min-height:40px;padding:0 18px;background:transparent;color:var(--soft);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);font-size:14px;font-weight:700;cursor:pointer}
+.moreb:hover{color:var(--ink);border-color:var(--ink)}
+body[data-v=b] .moreb{border-radius:999px;border-color:color-mix(in srgb,var(--c,var(--ink)) 35%,transparent)}
+body[data-v=c] .moreb{border-color:var(--gold);color:var(--goldt);letter-spacing:.02em}
 li.item{display:grid;grid-template-columns:1.7em minmax(0,1fr);padding:11px 0;border-top:1px dotted color-mix(in srgb,var(--ink) 40%,transparent)}
 li.item:first-child{border-top:0}
 .no{font:900 19px/1.35 var(--head);color:var(--soft)}
@@ -137,6 +142,7 @@ footer{font-size:13px;color:var(--soft);margin-top:16px;display:grid;gap:4px}
 .apop p,.apop li{font-size:16px;line-height:1.6;margin:0 0 8px}
 .apop ol{margin:4px 0 12px;padding-left:22px;list-style:decimal}
 .apop ol li{list-style:decimal;display:list-item;padding:0;border:0}
+.apop .go.kakao,body[data-v] .apop .go.kakao{background:#fee500;color:#191919;flex-basis:100%}
 .apop .msg{white-space:pre-wrap;word-break:break-all;font-size:15px;line-height:1.6;background:color-mix(in srgb,var(--ink) 6%,transparent);border-left:3px solid var(--red);padding:12px 14px;margin:10px 0 4px}
 body[data-v=b] .apop .msg{border-left:0;border-radius:14px}
 body[data-v=c] .apop .msg{border-left-color:var(--gold)}
@@ -302,6 +308,7 @@ body[data-v=c] .toast{background:var(--deep)}
 @media(max-width:600px){body[data-v=c] .mast{padding-top:24px;padding-bottom:24px}body[data-v=c] .lead{margin-left:calc(-1*max(4vw,16px));margin-right:calc(-1*max(4vw,16px));padding:32px max(4vw,16px) 28px}body[data-v=c] .word{padding:30px 24px}body[data-v=c] section{padding-top:34px}body[data-v=c] .mkt{padding:14px 14px 12px}body[data-v=c] .mkt a{padding:2px 8px}body[data-v=c] .mkt a:first-child{padding-left:0}body[data-v=c] .mkt .v{font-size:16px}body.big[data-v=c] .mkt a{border-left:0;border-top:1px solid var(--rule2);padding:7px 0}body.big[data-v=c] .mkt a:first-child{border-top:0}body.big[data-v=c] .mkt{padding-left:10px;padding-right:10px}body.big[data-v=c] .mkt a{gap:7px}body.big[data-v=c] .mkt .c{white-space:normal}}
 @media(max-width:600px){body{font-size:16px}.lead .sum{font-size:17px}.mast{grid-template-columns:minmax(0,1fr)}.wx{justify-self:start}.meta{align-items:flex-start}}
 </style>
+<script>if(/[?&]join=1(&|$)/.test(location.search))location.replace("https://pf.kakao.com/_ixhbxmX/friend");</script>
 </head>
 <body data-v="a">
 <div class="pick" role="group" aria-label="신문 모양과 글씨 크기"><span>신문 모양</span>
@@ -343,7 +350,7 @@ body[data-v=c] .toast{background:var(--deep)}
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="apop" id="alarmPop" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="alarmTitle"><h2 id="alarmTitle">🔔 아침 8시 알림 받기</h2><div id="alarmBody"></div><div class="acts" id="alarmActs"></div></div></div>
-<div class="apop" id="sharePop" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="shareTitle"><h2 id="shareTitle">💌 친구에게 오분뉴스 소개하기</h2><p>아래 소개 글을 카톡 친구나 단톡방에 보내 주세요. 친구가 링크를 누르면 바로 오분뉴스 채널을 추가할 수 있어요.</p><div class="msg" id="shareMsg"></div><div class="acts"><button type="button" class="go" id="shareGo" hidden>공유하기</button><button type="button" class="go" id="shareCopy">소개 글 복사</button><button type="button" class="x" id="shareClose">닫기</button></div></div></div>
+<div class="apop" id="sharePop" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="shareTitle"><h2 id="shareTitle">💌 친구에게 오분뉴스 소개하기</h2><p>카톡 친구나 단톡방에 오분뉴스를 소개해 주세요. 친구가 링크를 누르면 바로 오분뉴스 채널을 추가할 수 있어요.</p><div class="msg" id="shareMsg"></div><div class="acts"><button type="button" class="go kakao" id="shareKakao" hidden>💬 카카오톡으로 보내기</button><button type="button" class="go" id="shareGo" hidden>다른 앱으로 공유</button><button type="button" class="go" id="shareCopy">소개 글 복사</button><button type="button" class="x" id="shareClose">닫기</button></div></div></div>
 <script>
 {
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -389,6 +396,9 @@ const icons = {
 };
 
 let dates = [], cur = null, readObs = null;
+/* 코너마다 처음엔 3개만 보이고, 나머지는 '하나 더 보기'로 펼친다(오분 약속 유지). */
+const SHOW = 3;
+const moreLabel = n => n === 1 ? "하나 더 보기 ▾" : `${n}개 더 보기 ▾`;
 
 const render = ed => {
   cur = ed.date;
@@ -397,7 +407,7 @@ const render = ed => {
   const w = ed.weather;
   $("wx").innerHTML = w ? `<svg viewBox="0 0 40 40" aria-hidden="true">${icons[w.sky]||icons.cloud}</svg><b>${esc(w.lo)}° / ${esc(w.hi)}°</b><small>${esc(w.city)} · ${esc(w.label)}</small>` : "";
   const secs = ed.sections || [];
-  const total = 1 + secs.reduce((n,s)=>n+s.items.length,0) + (ed.good ? 1 : 0);
+  const total = 1 + secs.reduce((n,s)=>n+Math.min(s.items.length, SHOW),0) + (ed.good ? 1 : 0);
   $("metaLine").innerHTML = `<b>오늘 읽는 데 약 5분</b> · 뉴스 ${total}개`;
   const M = ed.market, mk = $("mkt");
   if (M && Array.isArray(M.items) && M.items.length) {
@@ -421,8 +431,9 @@ const render = ed => {
     `<a class="more" href="${safeUrl(L.url)}" target="_blank" rel="noopener">${esc(L.src)} 기사 자세히 보기 →</a></article>`;
   html += `<div class="cols">` + secs.map(sec =>
     `<section id="s-${esc(sec.id)}"><h3>${esc(sec.name)} <small>${esc(sec.note)}</small></h3><ol>` +
-    sec.items.map((it,i) => `<li class="item" data-k="${esc(sec.id)}-${i}"><span class="no">${i+1}</span><a href="${safeUrl(it.url)}" target="_blank" rel="noopener"><h4>${esc(it.t)}</h4><p>${esc(it.s)} ${src(it)}</p></a></li>`).join("") +
-    `</ol></section>`).join("") + `</div>`;
+    sec.items.map((it,i) => `<li class="item${i >= SHOW ? " extra" : ""}"${i < SHOW ? ` data-k="${esc(sec.id)}-${i}"` : " hidden"}><span class="no">${i+1}</span><a href="${safeUrl(it.url)}" target="_blank" rel="noopener"><h4>${esc(it.t)}</h4><p>${esc(it.s)} ${src(it)}</p></a></li>`).join("") +
+    `</ol>` + (sec.items.length > SHOW ? `<button type="button" class="moreb" aria-expanded="false" data-n="${sec.items.length - SHOW}">${moreLabel(sec.items.length - SHOW)}</button>` : "") +
+    `</section>`).join("") + `</div>`;
   if (ed.good) html += `<aside class="good" id="s-good" data-k="good"><span class="lab">오늘의 좋은 소식</span><a href="${safeUrl(ed.good.url)}" target="_blank" rel="noopener"><h4>${esc(ed.good.t)}</h4><p>${esc(ed.good.s)} ${src(ed.good)}</p></a></aside>`;
   if (ed.word) html += `<aside class="word" id="s-word"><span class="lab">오늘의 교양 한 단어</span><h3>${esc(ed.word.w)}</h3><p>${esc(ed.word.d)}</p></aside>`;
   html += `<div class="end" id="end"><button class="done" id="done" type="button">오늘 신문 다 읽었어요</button><div class="stamp" aria-live="polite">완독<small>${esc(shortDate(ed.date))}</small></div><p class="streak" id="streak"></p></div>`;
@@ -487,6 +498,13 @@ const go = async d => {
   }
 };
 
+$("paper").addEventListener("click", e => {
+  const b = e.target.closest(".moreb"); if (!b) return;
+  const open = b.getAttribute("aria-expanded") !== "true";
+  b.closest("section").querySelectorAll("li.extra").forEach(li => { li.hidden = !open; });
+  b.setAttribute("aria-expanded", String(open));
+  b.textContent = open ? "접기 ▴" : moreLabel(Number(b.dataset.n));
+});
 $("links").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) $(b.dataset.t)?.scrollIntoView({behavior:"smooth", block:"start"}); });
 $("prevBtn").addEventListener("click", () => { const i = dates.indexOf(cur); if (i >= 0 && i < dates.length-1) go(dates[i+1]); });
 $("nextBtn").addEventListener("click", () => { const i = dates.indexOf(cur); if (i > 0) go(dates[i-1]); });
@@ -494,6 +512,22 @@ window.addEventListener("hashchange", () => { const h = location.hash.slice(1); 
 
 /* 친구 초대: 버튼이나 주소 끝 #share(카톡 채널 하단 메뉴 '친구 초대')로 소개 안내창을 연다. */
 const CHANNEL_ADD = "https://pf.kakao.com/_ixhbxmX/friend";
+/* 카카오톡 공유(카카오 디벨로퍼스 앱 '오분뉴스'의 JavaScript 키: 공개용, 등록한 사이트 주소에서만 동작) */
+const KAKAO_JS_KEY = "4f3f785d59c66120e1494946f30010b9";
+{
+  let kakaoReady = null;
+  const loadKakao = () => kakaoReady || (kakaoReady = new Promise((res, rej) => {
+    if (window.Kakao && Kakao.isInitialized && Kakao.isInitialized()) return res(Kakao);
+    const sc = document.createElement("script");
+    sc.src = "https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js";
+    sc.integrity = "sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj";
+    sc.crossOrigin = "anonymous";
+    sc.onload = () => { try { if (!Kakao.isInitialized()) Kakao.init(KAKAO_JS_KEY); res(Kakao); } catch (e) { rej(e); } };
+    sc.onerror = () => { kakaoReady = null; rej(new Error("sdk")); };
+    document.head.appendChild(sc);
+  }));
+  window.__kakaoShare = { load: loadKakao };
+}
 {
   const pop = $("sharePop");
   const shareText = () => {
@@ -518,10 +552,36 @@ const CHANNEL_ADD = "https://pf.kakao.com/_ixhbxmX/friend";
   const openShare = () => {
     $("shareMsg").textContent = shareText();
     if (!document.querySelector(".lead h2")) { let n = 0; const t = setInterval(() => { if (document.querySelector(".lead h2") || ++n > 30) { clearInterval(t); $("shareMsg").textContent = shareText(); } }, 200); }
+    const kakao = !!KAKAO_JS_KEY;
+    $("shareKakao").hidden = !kakao;
     $("shareGo").hidden = !navigator.share;
-    $("shareCopy").className = navigator.share ? "x" : "go";
+    $("shareGo").className = kakao ? "x" : "go";
+    $("shareCopy").className = (kakao || navigator.share) ? "x" : "go";
+    if (kakao) window.__kakaoShare.load().catch(() => {});
     pop.hidden = false;
   };
+  const sendKakao = K => {
+    const site = location.origin + location.pathname;
+    const head = (document.querySelector(".lead h2")?.textContent || "").trim();
+    K.Share.sendDefault({
+      objectType: "feed",
+      content: {
+        title: "오분뉴스 · 아침 5분이면 끝나는 뉴스 ☕",
+        description: head ? `오늘의 1면: ${head}` : "오늘 꼭 알아야 할 소식만 한 장에. 매일 아침 8시.",
+        imageUrl: site + "icons/share-card.jpg", imageWidth: 800, imageHeight: 400,
+        link: { mobileWebUrl: site, webUrl: site }
+      },
+      buttons: [
+        { title: "오늘 신문 보기", link: { mobileWebUrl: site, webUrl: site } },
+        { title: "채널 추가하기", link: { mobileWebUrl: site + "?join=1", webUrl: site + "?join=1" } }
+      ]
+    });
+  };
+  $("shareKakao").addEventListener("click", () => {
+    const fail = () => toast("카카오톡 공유를 열 수 없어요. '소개 글 복사'를 눌러 붙여 넣어 주세요");
+    if (window.Kakao && Kakao.isInitialized && Kakao.isInitialized()) { try { sendKakao(Kakao); closeShare(); } catch (e) { fail(); } return; }
+    window.__kakaoShare.load().then(K => { sendKakao(K); closeShare(); }).catch(fail);
+  });
   $("shareGo").addEventListener("click", async () => {
     try { await navigator.share({title: "오분뉴스", text: shareText()}); closeShare(); }
     catch (e) { if (!e || e.name !== "AbortError") toast("공유 창을 열 수 없어요. '소개 글 복사'를 눌러 붙여 넣어 주세요"); }
@@ -573,19 +633,27 @@ if (ONESIGNAL_APP_ID) {
     const ext = "kakaotalk://web/openExternal?url=" + encodeURIComponent(here + "#alarm");
     let body = "", acts = "";
     if (inKakao) {
-      body = `<p>카카오톡 안에서는 알림을 켤 수 없어요. 아래 버튼을 눌러 휴대폰 기본 브라우저(크롬·사파리)에서 열어 주세요.</p><small>버튼이 안 되면 화면 오른쪽 아래 ⋮(또는 ···) → '다른 브라우저로 열기'. 알림을 끌 때도 같은 방법으로 열어 주세요.</small>`;
-      acts = `<a class="go" href="${ext}">크롬·사파리로 열기</a>`;
+      body = `<p>카카오톡 안에서는 알림을 켤 수 없어요. 아래 버튼을 누르면 평소 쓰는 브라우저(크롬·사파리 등)로 열려요.</p><small>버튼이 안 되면 화면 오른쪽 아래 ⋮(또는 ···) → '다른 브라우저로 열기'. 알림을 끌 때도 같은 방법으로 열어 주세요.</small>`;
+      acts = `<a class="go" href="${ext}">평소 쓰는 브라우저로 열기</a>`;
     } else if (isIOS && !standalone) {
-      body = `<p>아이폰은 홈 화면에 오분뉴스를 추가해야 알림을 받을 수 있어요.</p><ol><li>사파리 아래쪽 <b>공유 버튼(□↑)</b>을 눌러요</li><li><b>'홈 화면에 추가'</b>를 눌러요</li><li>홈 화면에 생긴 <b>오분뉴스 아이콘</b>으로 열어요</li><li><b>🔔 아침 알림 받기</b> → <b>허용</b></li></ol>`;
+      // 지금 쓰는 브라우저(크롬·사파리 등)에서 바로 추가하도록 안내한다. iOS 16.4부터 크롬·엣지·파이어폭스도 홈 화면 추가 가능.
+      const br = /CriOS/.test(ua) ? "크롬" : /EdgiOS/.test(ua) ? "엣지" : /FxiOS/.test(ua) ? "파이어폭스" : /Safari/.test(ua) ? "사파리" : "";
+      const step1 = br === "크롬" ? `주소창 오른쪽 <b>공유 버튼 □↑</b>을 눌러요<br><small>안 보이면 <b>···</b> → <b>공유</b></small>`
+        : br === "파이어폭스" ? `오른쪽 아래 <b>메뉴 ≡</b> → <b>공유</b>를 눌러요`
+        : br === "엣지" ? `아래쪽 <b>메뉴 ···</b> → <b>공유</b>를 눌러요`
+        : `화면 아래 <b>공유 버튼 □↑</b>을 눌러요<br><small>안 보이면 <b>···</b> → <b>공유</b></small>`;
+      body = `<p>아이폰은 <b>홈 화면에 오분뉴스를 한 번만 추가</b>하면 알림을 받을 수 있어요.<br><small>애플 규칙이라 버튼 하나로 끝낼 수는 없어요. 딱 3단계예요.${br ? ` 지금 쓰는 <b>${br}</b>에서 그대로 하면 돼요.` : ""}</small></p><ol><li>${step1}</li><li><b>홈 화면에 추가</b> → <b>추가</b><br><small>목록에 안 보이면 아래로 내려 찾아 주세요</small></li><li>홈 화면의 <b>오분뉴스</b> 아이콘을 열면 알림 창이 <b>바로 떠요</b> → <b>허용</b></li></ol><small>홈 화면 아이콘은 브라우저와 따로, 앱처럼 열려요.</small>`;
     } else if (on) {
       body = `<p>알림이 켜져 있어요 ✓<br>매일 아침 8시에 오늘의 1면을 알려 드릴게요.</p><small>그만 받고 싶으면 '알림 끄기'를 누르세요. 언제든 다시 켤 수 있어요.</small>`;
       acts = `<button type="button" class="x" id="alarmOff">🔕 알림 끄기</button>`;
     } else if (!("Notification" in window)) {
-      body = `<p>이 브라우저는 알림을 지원하지 않아요. 크롬(안드로이드)이나 사파리(아이폰)로 열어 주세요.</p>`;
+      body = isIOS
+        ? `<p>이 아이폰은 아직 웹 알림을 받을 수 없어요. <b>iOS 16.4 이상</b>에서 받을 수 있어요.</p><small>설정 → 일반 → 소프트웨어 업데이트</small>`
+        : `<p>이 브라우저는 알림을 지원하지 않아요. 크롬(안드로이드)이나 사파리(아이폰)로 열어 주세요.</p>`;
     } else if (Notification.permission === "denied") {
       body = `<p>이 사이트 알림이 꺼져 있어요.</p><ol><li>주소창 왼쪽 <b>설정 아이콘</b>(또는 ⋮ → 설정 → 사이트 설정)을 눌러요</li><li><b>알림</b>을 <b>허용</b>으로 바꿔요</li><li>이 화면을 새로 고쳐요</li></ol>`;
     } else {
-      body = `<p>아래 버튼을 누르고 <b>'허용'</b>을 선택하면 매일 아침 8시에 오늘의 1면을 알려 드려요.</p><small>언제든 브라우저 설정에서 끌 수 있어요.</small>`;
+      body = `<p>아래 버튼을 누르고 <b>'허용'</b>을 선택하면 매일 아침 8시에 오늘의 1면을 알려 드려요.</p><small>그만 받고 싶으면 언제든 '🔔 알림 켜짐' 버튼을 눌러 끌 수 있어요.</small>`;
       acts = `<button type="button" class="go" id="alarmGo">🔔 알림 켜기</button>`;
     }
     $("alarmBody").innerHTML = body;
@@ -616,6 +684,11 @@ if (ONESIGNAL_APP_ID) {
   const fromHash = () => { if (location.hash === "#alarm") openPop(); };
   window.addEventListener("hashchange", fromHash);
   fromHash();
+  // 홈 화면 아이콘으로 처음 열었을 때(아이폰 등) 알림 켜기 창을 바로 띄운다. 한 번만.
+  if (standalone && "Notification" in window && Notification.permission === "default" && !store.get("5min-alarm-asked", false)) {
+    store.set("5min-alarm-asked", true);
+    setTimeout(() => { if (pop.hidden) openPop(); }, 700);
+  }
   window.__alarmOn = v => { on = v; };
 }
 

@@ -23,13 +23,13 @@
 /* VOICE everyday: 아침 식탁에서 펼치는 얇은 신문 한 장, 조용하고 친근하게
    IDEA 활판 신문의 제호·괘선·단 구성, 끝에 찍는 붉은 확인 도장. 모양 A 조간 / B 요즘 앱 카드뉴스 / C 프리미엄 매거진
    PICTURE 신문 1면 그 자체: 제호와 날씨 상자, 크게 짠 오늘의 1면 기사
-   COLOUR A 누런 신문지·먹·인주 빨강 / B 연회색 바탕·흰 카드·코너별 파스텔·남보라 그라데이션 / C 아이보리·남색 먹·금색 괘선·버건디(어두우면 한밤 남색·금색)
+   COLOUR A 누런 신문지·먹·인주 빨강 / B 연회색 바탕·흰 카드·코너별 파스텔·남보라 그라데이션 / C 흰 지면·쿨 그레이·남색 제호 띠와 1면 패널·샴페인 금색
    TYPE 제목 Noto Serif KR 900(B는 Pretendard 800~900, C는 Noto Serif KR 700 + 숫자·영문 Cormorant Garamond), 본문은 읽기 쉬운 Pretendard
    기기 다크 모드와 상관없이 늘 밝은 화면(color-scheme: only light, light-dark()는 밝은 값만 씀)
-   LAYOUT 폰은 한 단, 넓은 화면은 1면 아래 두 단. B는 둥근 색 카드(데스크톱 두 단 카드), C는 가운데 제호·가는 금색 괘선·넉넉한 여백 */
+   LAYOUT 폰은 한 단, 넓은 화면은 1면 아래 두 단. B는 둥근 색 카드(데스크톱 두 단 카드), C는 남색 제호 띠·남색 1면 패널(큰 01)·금색 동그라미 번호·넉넉한 여백 */
 :root{color-scheme:only light;--bg:light-dark(#e9dfc9,#1a1713);--paper:light-dark(#f7f0e1,#24201a);--ink:light-dark(#1b1814,#efe7d4);--soft:light-dark(#5e5547,#b9ae96);--rule:light-dark(#1b1814,#d9cfb8);--red:light-dark(#b0241b,#e8695d);--tint:light-dark(#ebe1c9,#2e2921);--head:"Noto Serif KR","AppleMyungjo",serif}
 body[data-v=b]{--bg:light-dark(#f2f4f7,#0e1014);--paper:light-dark(#ffffff,#1a1d23);--ink:light-dark(#191f28,#f2f4f6);--soft:light-dark(#5b6472,#9aa3b2);--rule:light-dark(#e1e5ea,#2c3038);--red:light-dark(#4f43e6,#a49cff);--tint:light-dark(#eef0f4,#252830);--head:"Pretendard Variable","Pretendard","Apple SD Gothic Neo",sans-serif}
-body[data-v=c]{--bg:light-dark(#ebe5d8,#070b16);--paper:light-dark(#fbf8f1,#0e1527);--ink:light-dark(#14213d,#ede5d3);--soft:light-dark(#5a6275,#a4abbb);--rule:light-dark(#ddd3bf,#26304a);--red:light-dark(#7d1d2f,#e3a1ab);--tint:light-dark(#f3eee2,#151e35);--gold:light-dark(#b08d45,#d4b06a);--goldt:light-dark(#86672a,#d9b874);--deep:light-dark(#14213d,#17213b);--head:"Noto Serif KR","AppleMyungjo",serif}
+body[data-v=c]{--bg:#eceef2;--paper:#ffffff;--ink:#13203d;--soft:#566074;--rule:#e4e7ed;--rule2:#cfd4dd;--red:#86672a;--tint:#f4f5f8;--gold:#c4a465;--goldt:#86672a;--champ:#d6b97c;--deep:#0f1d3a;--head:"Noto Serif KR","AppleMyungjo",serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
 a{color:inherit}
@@ -68,7 +68,7 @@ body.big .sheet{zoom:1.15}
 .mkt .up .c{color:var(--up)}.mkt .dn .c{color:var(--dn)}.mkt .eq .c{color:var(--soft)}
 .mkt .c em{font-style:normal}
 .mkt .say{margin:8px 0 0;font-size:15px;line-height:1.5}
-@media(max-width:600px){.mkt .mg{gap:6px}.mkt a{padding:7px 8px}.mkt .v,body[data-v=c] .mkt .v{font-size:16px}.mkt .c em{display:block;font-weight:600}body[data-v=c] .mkt a{padding:7px 2px 0}}
+@media(max-width:600px){.mkt .mg{gap:6px}.mkt a{padding:7px 8px}.mkt .v{font-size:16px}.mkt .c em{display:block;font-weight:600}}
 @media(max-width:600px){body.big .mkt .mg{grid-template-columns:1fr}body.big .mkt a{display:flex;align-items:baseline;gap:10px}body.big .mkt .k{flex:0 0 5.6em}body.big .mkt .v{flex:0 0 auto}body.big .mkt .c em{display:inline}}
 .tools{display:flex;gap:6px}
 .tools button{min-height:40px;padding:0 12px;border:1px solid var(--rule);background:transparent;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer}
@@ -223,67 +223,83 @@ body[data-v=b] .arch a{border:0;border-radius:12px;background:var(--paper)}
 body[data-v=b] .arch a[aria-current]{background:var(--ink);color:var(--paper)}
 body[data-v=b] .toast{border-radius:999px}
 @media(max-width:600px){body[data-v=b] .lead{border-radius:24px;padding:22px 18px 18px}body[data-v=b] .cols>section{padding:18px 16px 6px}body[data-v=b] .good,body[data-v=b] .word{padding:18px}}
-/* C 프리미엄: 아이보리 지면·남색 먹·금색 가는 괘선·버건디 포인트, 세리프 제목과 넉넉한 여백. 어두운 화면은 한밤 남색과 금색 */
-body[data-v=c] .sheet{padding-top:22px;box-shadow:0 1px 0 var(--rule),0 30px 60px -40px color-mix(in srgb,var(--ink) 40%,transparent)}
-body[data-v=c] .top{border-bottom:1px solid var(--rule);letter-spacing:.03em;padding-bottom:10px}
-body[data-v=c] .mast{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:0;padding:26px 0 18px}
+/* C 프리미엄: 흰 지면·쿨 그레이 바탕, 맨 위 남색 제호 띠와 샴페인 금색, 1면은 남색 패널. A(누런 신문지·검은 괘선)와 첫눈에 다르게 */
+body[data-v=c] .sheet{padding-top:0;box-shadow:0 24px 60px -36px rgba(15,29,58,.35)}
+body[data-v=c] .top,body[data-v=c] .mast{background:var(--deep);margin-left:calc(-1*max(4vw,16px));margin-right:calc(-1*max(4vw,16px));padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+body[data-v=c] .top{color:rgba(239,233,220,.66);border-bottom:0;padding-top:12px;padding-bottom:0;font-size:13px;letter-spacing:.04em}
+body[data-v=c] .mast{color:#f4efe4;grid-template-columns:minmax(0,1fr);grid-template-areas:"en" "ko" "tag" "wx";justify-items:center;text-align:center;gap:0;padding-top:30px;padding-bottom:30px;border-bottom:3px solid var(--gold)}
 body[data-v=c] .name{display:contents}
-body[data-v=c] .name h1{order:1;font:600 13px/1 "Cormorant Garamond",serif;letter-spacing:.42em;text-transform:uppercase;font-variant-numeric:lining-nums;color:var(--goldt);padding-left:.42em}
-body[data-v=c] .vname{order:2;display:block;margin:12px 0 10px;font:700 clamp(40px,9vw,68px)/1.05 var(--head);letter-spacing:.08em;padding-left:.08em}
-body[data-v=c] .name p{order:3;margin:0;font:500 clamp(14px,2.2vw,16px)/1.5 var(--head);color:var(--soft)}
-body[data-v=c] .wx{order:4;justify-self:center;--red:var(--gold);margin-top:18px;border:0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);padding:8px 18px}
+body[data-v=c] .name h1{grid-area:en;font:600 13px/1 "Cormorant Garamond",serif;letter-spacing:.5em;text-transform:uppercase;font-variant-numeric:lining-nums;color:var(--champ);padding-left:.5em}
+body[data-v=c] .vname{grid-area:ko;display:block;margin:14px 0 12px;font:700 clamp(40px,8.6vw,64px)/1.05 var(--head);letter-spacing:.2em;padding-left:.2em;color:#fbf8f1}
+body[data-v=c] .name p{grid-area:tag;margin:0;font-size:14.5px;line-height:1.55;font-weight:400;color:rgba(239,233,220,.74)}
+body[data-v=c] .wx{grid-area:wx;justify-self:center;--red:var(--champ);margin-top:22px;border:1px solid rgba(201,169,106,.55);padding:9px 18px;color:#f4efe4}
 body[data-v=c] .wx b{font:700 21px/1 var(--head)}
-body[data-v=c] .dbl{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);height:5px;margin:0}
-body[data-v=c] .meta{border-bottom:1px solid var(--rule);padding:12px 0}
-body[data-v=c] .mkt{--up:var(--red);--dn:#2a4d8f}
+body[data-v=c] .wx small{color:rgba(239,233,220,.7)}
+@media(min-width:720px){body[data-v=c] .mast{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"en wx" "ko wx" "tag wx";justify-items:start;text-align:left;column-gap:24px;padding-top:34px;padding-bottom:34px}body[data-v=c] .name h1{padding-left:0}body[data-v=c] .vname{padding-left:0;margin:16px 0 14px}body[data-v=c] .wx{margin-top:0;align-self:center;justify-self:end}}
+body[data-v=c] .dbl{display:none}
+body[data-v=c] .meta{border-bottom:1px solid var(--rule);padding:16px 0 14px}
+body[data-v=c] .old{background:var(--ink);margin-top:14px}
+body[data-v=c] .old button{color:var(--ink)}
+body[data-v=c] .mkt{--up:#b3261e;--dn:#1f4fa8;background:var(--tint);border:0;margin-top:16px;padding:16px 18px 14px}
+body[data-v=c] .mkt .mh{margin-bottom:10px}
 body[data-v=c] .mkt .mh b{font:700 15px/1.3 var(--head);letter-spacing:.02em}
-body[data-v=c] .mkt a{border:0;border-top:1px solid var(--gold);padding:8px 2px 0}
-body[data-v=c] .mkt .v{font:700 18px/1.3 var(--head)}
-body[data-v=c] .tools button{border:1px solid color-mix(in srgb,var(--ink) 45%,transparent);letter-spacing:.02em}
-body[data-v=c] .tools button:hover{background:var(--ink);color:var(--paper)}
-body[data-v=c] .bar{border-bottom:1px solid var(--rule);padding:8px 0}
-body[data-v=c] .links button{font-weight:600;font-size:14.5px;color:var(--soft);letter-spacing:.02em}
-body[data-v=c] .links button:hover,body[data-v=c] .links button:focus-visible{background:transparent;color:var(--ink);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:6px}
-body[data-v=c] .count{color:var(--goldt);border-left-color:var(--rule);font-weight:600}
-body[data-v=c] .lead{padding:34px 0 30px;border-bottom:1px solid var(--rule)}
-body[data-v=c] .kicker{background:transparent;color:var(--goldt);padding:0;font-size:13px;letter-spacing:.1em;display:flex;align-items:center;gap:12px;margin-bottom:16px}
-body[data-v=c] .kicker::before{content:"";width:32px;height:1px;background:var(--gold)}
-body[data-v=c] .lead h2{font:700 clamp(30px,5.6vw,50px)/1.3 var(--head);letter-spacing:-.015em;margin-bottom:16px}
-body[data-v=c] .lead .sum{font-size:18.5px;line-height:1.75;max-width:62ch}
-body[data-v=c] .why{background:transparent;border-left:1px solid var(--gold);padding:2px 0 2px 18px;margin:18px 0 20px}
-body[data-v=c] .why b{color:var(--red);display:block;font:700 15px/1.6 var(--head)}
-body[data-v=c] .more{color:var(--red);font-weight:600;letter-spacing:.02em;border-bottom:1px solid currentColor;padding-bottom:2px}
-@media(min-width:880px){body[data-v=c] .cols{gap:0 56px}body[data-v=c] .cols>section:nth-child(odd){padding-right:28px;margin-right:-28px}body[data-v=c] .cols>section:last-child:nth-child(odd){grid-column:1/-1;border-right:0;padding-right:0;margin-right:0}body[data-v=c] .cols>section:last-child:nth-child(odd) ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0 40px}body[data-v=c] .cols>section:last-child:nth-child(odd) li.item{border-top:0}}
-body[data-v=c] section{padding:28px 0 12px}
-body[data-v=c] section h3{font:700 21px/1.3 var(--head);align-items:center;gap:6px 12px;margin-bottom:6px}
-body[data-v=c] section h3::after{content:"";flex:1 1 40px;height:1px;background:var(--gold);opacity:.7}
-body[data-v=c] section h3 small{font-size:13px;letter-spacing:.02em}
-body[data-v=c] li.item{grid-template-columns:2.4em minmax(0,1fr);padding:15px 0;border-top:1px solid var(--rule)}
-body[data-v=c] li.item:first-child{border-top:0}
-body[data-v=c] .no{font:italic 600 28px/1 "Cormorant Garamond",serif;color:color-mix(in srgb,var(--gold) 45%,transparent);transition:color .5s}
-body[data-v=c] .read .no{color:var(--gold)}
-body[data-v=c] .item h4,body[data-v=c] .good h4{font:700 17.5px/1.45 var(--head);letter-spacing:-.01em;margin-bottom:4px}
+body[data-v=c] .mkt .mg{gap:0}
+body[data-v=c] .mkt a{border:0;border-left:1px solid var(--rule2);padding:2px 12px}
+body[data-v=c] .mkt a:first-child{border-left:0;padding-left:0}
+body[data-v=c] .mkt .v{font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+body[data-v=c] .mkt .say{border-top:1px solid var(--rule2);padding-top:10px;margin-top:12px;font-size:14.5px;color:var(--soft)}
+body[data-v=c] .tools button{border:1px solid var(--rule2);border-radius:2px;font-weight:600}
+body[data-v=c] .tools button:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+body[data-v=c] .bar{border-bottom:1px solid var(--rule);padding:8px 0;margin-top:10px}
+body[data-v=c] .links button{font-weight:600;font-size:14.5px;color:var(--soft)}
+body[data-v=c] .links button:hover,body[data-v=c] .links button:focus-visible{background:transparent;color:var(--ink);box-shadow:inset 0 -2px 0 var(--gold)}
+body[data-v=c] .count{color:var(--goldt);border-left-color:var(--rule);font-weight:700}
+body[data-v=c] .lead{position:relative;overflow:hidden;background:var(--deep);color:#f4efe4;border:0;margin-top:24px;padding:38px clamp(22px,4.4vw,48px) 34px}
+body[data-v=c] .lead::after{content:"01";position:absolute;top:10px;right:clamp(14px,3vw,34px);font:600 clamp(84px,14vw,140px)/1 "Cormorant Garamond",serif;font-variant-numeric:lining-nums;color:rgba(201,169,106,.16);pointer-events:none}
+body[data-v=c] .kicker{position:relative;background:transparent;color:var(--champ);padding:0;font-size:13px;letter-spacing:.14em;display:flex;align-items:center;gap:12px;margin-bottom:18px}
+body[data-v=c] .kicker::before{content:"";width:32px;height:1px;background:var(--champ)}
+body[data-v=c] .lead h2{position:relative;font:700 clamp(29px,5.4vw,48px)/1.3 var(--head);letter-spacing:-.015em;color:#fff;margin-bottom:18px;max-width:22ch}
+body[data-v=c] .lead .sum{position:relative;font-size:18px;line-height:1.75;max-width:60ch;color:rgba(244,239,228,.86)}
+body[data-v=c] .why{position:relative;background:transparent;border-left:1px solid var(--champ);padding:2px 0 2px 18px;margin:20px 0 24px;color:rgba(244,239,228,.86)}
+body[data-v=c] .why b{color:var(--champ);display:block;font:700 15px/1.6 var(--head);letter-spacing:.04em}
+body[data-v=c] .more{position:relative;color:var(--champ);font-weight:600;letter-spacing:.02em;border-bottom:1px solid currentColor;padding-bottom:2px}
+body[data-v=c] .more:focus-visible{outline:2px solid var(--champ);outline-offset:3px}
+@media(min-width:880px){body[data-v=c] .cols{gap:0 64px}body[data-v=c] .cols>section:nth-child(odd){border-right:0;padding-right:0;margin-right:0}body[data-v=c] .cols>section:last-child:nth-child(odd){grid-column:1/-1}body[data-v=c] .cols>section:last-child:nth-child(odd) ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0 40px}body[data-v=c] .cols>section:last-child:nth-child(odd) li.item{border-top:0}}
+body[data-v=c] section{padding:40px 0 8px;border-bottom:0}
+body[data-v=c] section h3{flex-direction:column;align-items:flex-start;gap:6px;font:700 24px/1.25 var(--head);letter-spacing:.02em;margin-bottom:10px}
+body[data-v=c] section h3::before{content:"";width:28px;height:2px;background:var(--gold);margin-bottom:8px}
+body[data-v=c] section h3 small{font-size:13.5px;letter-spacing:.01em}
+body[data-v=c] li.item{grid-template-columns:44px minmax(0,1fr);padding:16px 0;border-top:1px solid var(--rule)}
+body[data-v=c] li.item:first-child{border-top:1px solid var(--ink)}
+body[data-v=c] .no{display:grid;place-items:center;width:28px;height:28px;margin-top:1px;border:1px solid var(--gold);border-radius:50%;font:700 13px/1 "Pretendard Variable","Pretendard",sans-serif;font-variant-numeric:tabular-nums;color:var(--goldt);transition:background .4s,color .4s,border-color .4s}
+body[data-v=c] .read .no{background:var(--deep);border-color:var(--deep);color:var(--champ)}
+body[data-v=c] .item h4,body[data-v=c] .good h4{font:700 17.5px/1.45 var(--head);letter-spacing:-.01em;margin-bottom:5px}
 body[data-v=c] .item .go,body[data-v=c] .good .go{color:var(--goldt);font-weight:600}
-body[data-v=c] .good{background:transparent;border:0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);padding:24px 4px;margin-top:30px;text-align:center}
-body[data-v=c] .good .lab,body[data-v=c] .word .lab{font-size:13px;letter-spacing:.1em;color:var(--goldt);margin-bottom:10px}
-body[data-v=c] .word{background:var(--deep);color:#efe7d6;border:0;outline:1px solid color-mix(in srgb,#d4b06a 70%,transparent);outline-offset:-9px;padding:32px 30px;margin-top:22px;text-align:center;justify-items:center}
-body[data-v=c] .word .lab{color:#d4b06a}
-body[data-v=c] .word h3{font:700 30px/1.25 var(--head);color:#e2c27f;letter-spacing:.02em}
-body[data-v=c] .word p{max-width:46ch;color:rgba(239,231,214,.86)}
-body[data-v=c] .done{font:700 17px/1 var(--head);letter-spacing:.01em;border:1px solid var(--ink);padding:0 30px;min-height:52px}
+body[data-v=c] .good{background:var(--tint);border:0;border-top:2px solid var(--gold);padding:26px clamp(20px,4vw,36px);margin-top:44px}
+body[data-v=c] .good .lab,body[data-v=c] .word .lab{font-size:13px;letter-spacing:.14em;color:var(--goldt);margin-bottom:10px}
+body[data-v=c] .word{background:var(--deep);color:#f4efe4;border:0;outline:1px solid rgba(201,169,106,.6);outline-offset:-10px;padding:34px 32px;margin-top:20px;text-align:center;justify-items:center}
+body[data-v=c] .word .lab{color:var(--champ)}
+body[data-v=c] .word h3{font:700 30px/1.25 var(--head);color:#fff;letter-spacing:.06em}
+body[data-v=c] .word p{max-width:46ch;color:rgba(244,239,228,.84)}
+body[data-v=c] .end{padding-top:40px}
+body[data-v=c] .done{font-weight:700;font-size:17px;letter-spacing:.02em;background:var(--deep);color:#fff;border:0;border-radius:2px;padding:0 34px;min-height:54px}
+body[data-v=c] .done:hover,body[data-v=c] .done:focus-visible{background:var(--ink);box-shadow:inset 0 0 0 1px var(--champ),0 0 0 2px var(--gold)}
 body[data-v=c] .stamp{width:132px;height:132px;transform:none;border:1px solid var(--gold);box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 5px var(--gold);color:var(--goldt);font:700 25px/1.25 var(--head);letter-spacing:.06em}
 body[data-v=c] .stamp small{letter-spacing:.06em;color:var(--soft)}
 body[data-v=c] .end.on .stamp{animation:seal .6s ease-out}
 @keyframes seal{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){body[data-v=c] .end.on .stamp{animation:none}body[data-v=c] .no{transition:none}}
-body[data-v=c] .nav{border-top:1px solid var(--ink);margin-top:26px}
-body[data-v=c] .nav button{border-color:color-mix(in srgb,var(--ink) 40%,transparent);font-weight:600;letter-spacing:.02em}
-body[data-v=c] .arch a{border-color:var(--rule)}
-body[data-v=c] .apop .pop{border-top:2px solid var(--gold)}
+body[data-v=c] .nav{border-top:1px solid var(--rule);margin-top:30px;padding-top:16px}
+body[data-v=c] .nav button{border-color:var(--rule2);border-radius:2px;font-weight:600}
+body[data-v=c] .arch a{border-color:var(--rule);border-radius:2px}
+body[data-v=c] .arch a[aria-current]{background:var(--deep)}
+body[data-v=c] .apop{background:rgba(10,20,40,.55)}
+body[data-v=c] .apop .pop{border-top:3px solid var(--gold)}
 body[data-v=c] .apop h2{font:700 21px/1.35 var(--head)}
-body[data-v=c] .apop .go{background:var(--ink);color:var(--paper);font-weight:700;letter-spacing:.02em}
-body[data-v=c] .apop .x{border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
-@media(max-width:600px){body[data-v=c] .mast{padding:20px 0 14px}body[data-v=c] .word{padding:28px 22px}body[data-v=c] .lead{padding:28px 0 24px}}
+body[data-v=c] .apop .go{background:var(--deep);color:#fff;font-weight:700;letter-spacing:.02em;border-radius:2px}
+body[data-v=c] .apop .x{border-color:var(--rule2);border-radius:2px}
+body[data-v=c] .toast{background:var(--deep)}
+@media(max-width:600px){body[data-v=c] .mast{padding-top:24px;padding-bottom:24px}body[data-v=c] .lead{margin-left:calc(-1*max(4vw,16px));margin-right:calc(-1*max(4vw,16px));padding:32px max(4vw,16px) 28px}body[data-v=c] .word{padding:30px 24px}body[data-v=c] section{padding-top:34px}body[data-v=c] .mkt{padding:14px 14px 12px}body[data-v=c] .mkt a{padding:2px 8px}body[data-v=c] .mkt a:first-child{padding-left:0}body[data-v=c] .mkt .v{font-size:16px}body.big[data-v=c] .mkt a{border-left:0;border-top:1px solid var(--rule2);padding:7px 0}body.big[data-v=c] .mkt a:first-child{border-top:0}body.big[data-v=c] .mkt{padding-left:10px;padding-right:10px}body.big[data-v=c] .mkt a{gap:7px}body.big[data-v=c] .mkt .c{white-space:normal}}
 @media(max-width:600px){body{font-size:16px}.lead .sum{font-size:17px}.mast{grid-template-columns:minmax(0,1fr)}.wx{justify-self:start}.meta{align-items:flex-start}}
 </style>
 </head>
@@ -533,6 +549,7 @@ if (ONESIGNAL_APP_ID) {
   const btn = $("pushBtn");
   btn.hidden = false;
   const markOn = () => { btn.textContent = "🔔 알림 켜짐"; btn.setAttribute("aria-pressed", "true"); window.__alarmOn?.(true); };
+  const markOff = () => { btn.textContent = "🔔 아침 알림 받기"; btn.setAttribute("aria-pressed", "false"); window.__alarmOn?.(false); };
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   if (!inKakao && !(isIOS && !standalone)) {
     const s = document.createElement("script");
@@ -545,7 +562,7 @@ if (ONESIGNAL_APP_ID) {
         serviceWorkerParam: { scope: "/5min-news/push/onesignal/" }
       });
       if (OneSignal.User.PushSubscription.optedIn) markOn();
-      OneSignal.User.PushSubscription.addEventListener("change", e => { if (e.current.optedIn) { markOn(); toast("내일 아침 8시에 알려 드릴게요 ☕"); } });
+      OneSignal.User.PushSubscription.addEventListener("change", e => { if (e.current.optedIn) { markOn(); toast("내일 아침 8시에 알려 드릴게요 ☕"); } else if (e.previous && e.previous.optedIn) markOff(); });
     });
   }
   let on = false;
@@ -556,12 +573,13 @@ if (ONESIGNAL_APP_ID) {
     const ext = "kakaotalk://web/openExternal?url=" + encodeURIComponent(here + "#alarm");
     let body = "", acts = "";
     if (inKakao) {
-      body = `<p>카카오톡 안에서는 알림을 켤 수 없어요. 아래 버튼을 눌러 휴대폰 기본 브라우저(크롬·사파리)에서 열어 주세요.</p><small>버튼이 안 되면 화면 오른쪽 아래 ⋮(또는 ···) → '다른 브라우저로 열기'</small>`;
+      body = `<p>카카오톡 안에서는 알림을 켤 수 없어요. 아래 버튼을 눌러 휴대폰 기본 브라우저(크롬·사파리)에서 열어 주세요.</p><small>버튼이 안 되면 화면 오른쪽 아래 ⋮(또는 ···) → '다른 브라우저로 열기'. 알림을 끌 때도 같은 방법으로 열어 주세요.</small>`;
       acts = `<a class="go" href="${ext}">크롬·사파리로 열기</a>`;
     } else if (isIOS && !standalone) {
       body = `<p>아이폰은 홈 화면에 오분뉴스를 추가해야 알림을 받을 수 있어요.</p><ol><li>사파리 아래쪽 <b>공유 버튼(□↑)</b>을 눌러요</li><li><b>'홈 화면에 추가'</b>를 눌러요</li><li>홈 화면에 생긴 <b>오분뉴스 아이콘</b>으로 열어요</li><li><b>🔔 아침 알림 받기</b> → <b>허용</b></li></ol>`;
     } else if (on) {
-      body = `<p>알림이 이미 켜져 있어요 ✓<br>매일 아침 8시에 오늘의 1면을 알려 드릴게요.</p>`;
+      body = `<p>알림이 켜져 있어요 ✓<br>매일 아침 8시에 오늘의 1면을 알려 드릴게요.</p><small>그만 받고 싶으면 '알림 끄기'를 누르세요. 언제든 다시 켤 수 있어요.</small>`;
+      acts = `<button type="button" class="x" id="alarmOff">🔕 알림 끄기</button>`;
     } else if (!("Notification" in window)) {
       body = `<p>이 브라우저는 알림을 지원하지 않아요. 크롬(안드로이드)이나 사파리(아이폰)로 열어 주세요.</p>`;
     } else if (Notification.permission === "denied") {
@@ -574,6 +592,14 @@ if (ONESIGNAL_APP_ID) {
     $("alarmActs").innerHTML = acts + `<button type="button" class="x" id="alarmClose">닫기</button>`;
     pop.hidden = false;
     $("alarmClose").addEventListener("click", closePop);
+    $("alarmOff")?.addEventListener("click", () => {
+      OneSignalDeferred.push(async OneSignal => {
+        try {
+          await OneSignal.User.PushSubscription.optOut();
+          markOff(); closePop(); toast("알림을 껐어요. 다시 받고 싶으면 '아침 알림 받기'를 누르세요");
+        } catch (e) { toast("알림을 끄지 못했어요. 브라우저 설정 → 사이트 설정 → 알림에서 끌 수 있어요"); }
+      });
+    });
     $("alarmGo")?.addEventListener("click", () => {
       OneSignalDeferred.push(async OneSignal => {
         if (OneSignal.User.PushSubscription.optedIn) { closePop(); toast("이미 알림이 켜져 있어요 ☕"); return; }

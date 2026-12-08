@@ -31,6 +31,11 @@ EN_HOSTS = {
     "koreajoongangdaily.joins.com", "wikipedia.org",
 }
 LIST_HINTS = ("/rank", "/ranking", "/list", "/search", "/tag/", "/section")
+# 2026-12-09 신문부터: 코너별 기사 4개 + 증시 숫자 줄(market). 그 전 신문은 3개, 증시 없음.
+RULES_FROM = date(2026, 12, 9)
+MARKET_KEYS = ["코스피", "원/달러 환율", "나스닥"]
+CHG_RE = re.compile(r"^[+\-]?\d[\d,]*(\.\d+)?(%|원)$")
+MARKET_MAX_AGE = 5  # 주말·연휴를 넘겨도 마지막 거래일 마감이면 됨
 
 errors, warnings = [], []
 
@@ -98,6 +103,38 @@ def check_item(f, where, it, ed_date, kind, strict, need_why=False):
         (err if strict else warn)(f, f"{where} 기사가 {age}일 지났어요(한도 {MAX_AGE[kind]}일): {d}")
 
 
+def check_market(f, m, ed_date, strict):
+    if not isinstance(m, dict):
+        (err if strict else warn)(f, "증시 숫자 줄(market)이 없어요")
+        return
+    asof = str(m.get("asof", ""))
+    if not DATE_RE.match(asof):
+        err(f, f"market.asof(마감 날짜) 형식이 잘못됐어요: {asof!r}")
+    else:
+        age = (ed_date - to_date(asof)).days
+        if age < 1:
+            err(f, f"market.asof는 신문 날짜보다 앞선 거래일이어야 해요(새벽 6시 반엔 오늘 장이 안 열림): {asof}")
+        elif age > MARKET_MAX_AGE:
+            err(f, f"증시 숫자가 {age}일 지났어요(한도 {MARKET_MAX_AGE}일): {asof}")
+    items = m.get("items") or []
+    keys = [it.get("k") for it in items if isinstance(it, dict)]
+    if keys != MARKET_KEYS:
+        err(f, f"market.items는 {MARKET_KEYS} 순서여야 해요: {keys}")
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        k = it.get("k", "?")
+        v, chg = str(it.get("v", "")), str(it.get("chg", "")).replace(" ", "")
+        if not re.search(r"\d", v):
+            err(f, f"증시 {k} 값(v)이 숫자가 아니에요: {v!r}")
+        if not CHG_RE.match(chg):
+            err(f, f"증시 {k} 등락(chg)은 '+0.84%', '-3.2원'처럼 써야 해요: {chg!r}")
+        check_url(f, f"증시 {k}", it.get("url"))
+    say = str(m.get("say", ""))
+    if len(say) > 45:
+        warn(f, f"market.say가 길어요({len(say)}자, 45자 이하 권장)")
+
+
 def check_edition(path):
     f = path.name
     try:
@@ -141,10 +178,14 @@ def check_edition(path):
             continue
         sid = s.get("id")
         items = s.get("items") or []
-        if len(items) != 3:
-            err(f, f"{s.get('name', sid)} 코너는 3개여야 해요(지금 {len(items)}개)")
+        need = 4 if ed_date >= RULES_FROM else 3
+        if len(items) != need:
+            err(f, f"{s.get('name', sid)} 코너는 {need}개여야 해요(지금 {len(items)}개)")
         for i, it in enumerate(items, 1):
             check_item(f, f"{s.get('name', sid)} {i}번", it, ed_date, sid if sid in MAX_AGE else "world", strict)
+
+    if ed.get("market") or ed_date >= RULES_FROM:
+        check_market(f, ed.get("market"), ed_date, strict)
 
     if ed.get("good"):
         check_item(f, "좋은 소식", ed["good"], ed_date, "good", strict)

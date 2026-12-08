@@ -49,7 +49,7 @@ def main():
         "target_channel": "push",
         "headings": {"en": "오분뉴스", "ko": "오분뉴스"},
         "contents": {"en": text, "ko": text},
-        "url": SITE,
+        "url": SITE + "?src=push",  # 방문자 통계(GoatCounter)에서 알림으로 들어온 수를 세기 위한 표시
     }
     send_at = now.replace(hour=8, minute=0, second=0, microsecond=0)
     if not test and now < send_at:

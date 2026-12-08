@@ -17,6 +17,7 @@ from pathlib import Path
 KST = timezone(timedelta(hours=9))
 SITE = "https://jdh0818.github.io/5min-news/"
 ROOT = Path(__file__).resolve().parent.parent
+SEGMENTS = ["Total Subscriptions", "Subscribed Users", "Active Subscriptions", "All"]
 
 
 def main():
@@ -43,36 +44,43 @@ def main():
         if test:
             text = "[테스트] " + text
 
-    body = {
+    base = {
         "app_id": app_id,
         "target_channel": "push",
-        "included_segments": ["Total Subscriptions"],
         "headings": {"en": "오분뉴스", "ko": "오분뉴스"},
         "contents": {"en": text, "ko": text},
         "url": SITE,
-        "idempotency_key": str(uuid.uuid4()) if test else str(uuid.uuid5(uuid.NAMESPACE_URL, SITE + today)),
     }
     send_at = now.replace(hour=8, minute=0, second=0, microsecond=0)
     if not test and now < send_at:
-        body["send_after"] = send_at.strftime("%Y-%m-%d %H:%M:%S GMT+0900")
-    req = urllib.request.Request(
-        "https://api.onesignal.com/notifications",
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json; charset=utf-8", "Authorization": f"Key {key}"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            res = json.loads(r.read().decode() or "{}")
-    except urllib.error.HTTPError as e:
-        print(f"OneSignal 오류 {e.code}: {e.read().decode()[:500]}")
-        return 1
-    if res.get("errors"):
-        print(f"OneSignal 오류: {res['errors']}")
-        return 1
-    when = body.get("send_after", "지금 바로")
-    print(f"알림 예약 완료: {when} / 문구: {text} / id: {res.get('id')}")
-    return 0
+        base["send_after"] = send_at.strftime("%Y-%m-%d %H:%M:%S GMT+0900")
+
+    # 앱마다 기본 구독자 묶음(세그먼트) 이름이 달라서 차례로 시도한다.
+    for seg in SEGMENTS:
+        body = dict(base, included_segments=[seg])
+        body["idempotency_key"] = str(uuid.uuid4()) if test else str(uuid.uuid5(uuid.NAMESPACE_URL, f"{SITE}{today}/{seg}"))
+        req = urllib.request.Request(
+            "https://api.onesignal.com/notifications",
+            data=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json; charset=utf-8", "Authorization": f"Key {key}"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                res = json.loads(r.read().decode() or "{}")
+        except urllib.error.HTTPError as e:
+            print(f"[{seg}] OneSignal 오류 {e.code}: {e.read().decode()[:300]}")
+            continue
+        errs = res.get("errors")
+        if errs and not res.get("id"):
+            print(f"[{seg}] 보낼 대상 없음 또는 오류: {errs}")
+            continue
+        when = base.get("send_after", "지금 바로")
+        print(f"알림 예약 완료: {when} / 대상 묶음: {seg} / 문구: {text} / id: {res.get('id')}")
+        return 0
+
+    print("어느 구독자 묶음으로도 보내지 못했습니다. OneSignal 대시보드 Audience에서 구독자 수와 세그먼트 이름을 확인해 주세요.")
+    return 1 if test else 0
 
 
 if __name__ == "__main__":

@@ -56,6 +56,20 @@ body.big .sheet{zoom:1.15}
 .dbl{border:0;border-top:3px solid var(--rule);border-bottom:1px solid var(--rule);height:6px;margin:4px 0 0}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
 .meta b{font-weight:800}
+.mkt{--up:#c62828;--dn:#1f5fb8;padding:10px 0 12px;border-bottom:1px solid var(--rule)}
+.mkt[hidden]{display:none}
+.mkt .mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px;font-size:14px;color:var(--soft)}
+.mkt .mh b{color:var(--ink);font-weight:800;font-size:15px}
+.mkt .mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mkt a{display:block;padding:8px 10px;border:1px solid var(--rule);color:inherit;text-decoration:none;min-width:0}
+.mkt .k{display:block;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt .v{display:block;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt .c{display:block;font-size:13px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mkt .up .c{color:var(--up)}.mkt .dn .c{color:var(--dn)}.mkt .eq .c{color:var(--soft)}
+.mkt .c em{font-style:normal}
+.mkt .say{margin:8px 0 0;font-size:15px;line-height:1.5}
+@media(max-width:600px){.mkt .mg{gap:6px}.mkt a{padding:7px 8px}.mkt .v,body[data-v=c] .mkt .v{font-size:16px}.mkt .c em{display:block;font-weight:600}body[data-v=c] .mkt a{padding:7px 2px 0}}
+@media(max-width:600px){body.big .mkt .mg{grid-template-columns:1fr}body.big .mkt a{display:flex;align-items:baseline;gap:10px}body.big .mkt .k{flex:0 0 5.6em}body.big .mkt .v{flex:0 0 auto}body.big .mkt .c em{display:inline}}
 .tools{display:flex;gap:6px}
 .tools button{min-height:40px;padding:0 12px;border:1px solid var(--rule);background:transparent;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer}
 .tools button:hover{background:var(--tint)}
@@ -147,6 +161,8 @@ body[data-v=b] .wx{--red:#ffd84d;border:0;border-radius:22px;padding:12px 18px 1
 body[data-v=b] .wx small{color:rgba(255,255,255,.88)}
 body[data-v=b] .dbl{display:none}
 body[data-v=b] .meta{border:0;padding:10px 0 6px}
+body[data-v=b] .mkt{--up:#f04452;--dn:#3182f6;border:0;padding:4px 0 12px}
+body[data-v=b] .mkt a{border:0;border-radius:16px;background:var(--tint)}
 body[data-v=b] .tools button{border:0;border-radius:999px;padding:0 16px;background:var(--ink);color:var(--paper)}
 body[data-v=b] .tools button:hover{opacity:.85;background:var(--ink)}
 body[data-v=b] .old{border-radius:16px}
@@ -219,6 +235,10 @@ body[data-v=c] .wx{order:4;justify-self:center;--red:var(--gold);margin-top:18px
 body[data-v=c] .wx b{font:700 21px/1 var(--head)}
 body[data-v=c] .dbl{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);height:5px;margin:0}
 body[data-v=c] .meta{border-bottom:1px solid var(--rule);padding:12px 0}
+body[data-v=c] .mkt{--up:var(--red);--dn:#2a4d8f}
+body[data-v=c] .mkt .mh b{font:700 15px/1.3 var(--head);letter-spacing:.02em}
+body[data-v=c] .mkt a{border:0;border-top:1px solid var(--gold);padding:8px 2px 0}
+body[data-v=c] .mkt .v{font:700 18px/1.3 var(--head)}
 body[data-v=c] .tools button{border:1px solid color-mix(in srgb,var(--ink) 45%,transparent);letter-spacing:.02em}
 body[data-v=c] .tools button:hover{background:var(--ink);color:var(--paper)}
 body[data-v=c] .bar{border-bottom:1px solid var(--rule);padding:8px 0}
@@ -288,6 +308,7 @@ body[data-v=c] .apop .x{border-color:color-mix(in srgb,var(--ink) 40%,transparen
   </header>
   <hr class="dbl">
   <div class="meta"><span id="metaLine"><b>오늘 읽는 데 약 5분</b></span><span class="tools"><button type="button" id="pushBtn" hidden>🔔 아침 알림 받기</button><button type="button" id="shareBtn">친구에게 공유</button></span></div>
+  <section class="mkt" id="mkt" aria-label="증시 한눈에" hidden></section>
   <div id="oldBox"></div>
   <nav class="bar" aria-label="코너 바로가기"><div class="links" id="links"></div><span class="count" id="count"></span></nav>
 
@@ -362,6 +383,17 @@ const render = ed => {
   const secs = ed.sections || [];
   const total = 1 + secs.reduce((n,s)=>n+s.items.length,0) + (ed.good ? 1 : 0);
   $("metaLine").innerHTML = `<b>오늘 읽는 데 약 5분</b> · 뉴스 ${total}개`;
+  const M = ed.market, mk = $("mkt");
+  if (M && Array.isArray(M.items) && M.items.length) {
+    const dir = c => { const n = parseFloat(String(c).replace(/[−–]/g, "-").replace(/[^\d.+\-]/g, "")); return n > 0 ? "up" : n < 0 ? "dn" : "eq"; };
+    const say = {up: "올랐어요", dn: "내렸어요", eq: "그대로예요"}, arrow = {up: "▲", dn: "▼", eq: "―"};
+    const when = M.asof ? `${shortDate(M.asof)}(${wd(M.asof)}) 마감` : "지난 마감";
+    mk.innerHTML = `<p class="mh"><b>📈 증시 한눈에</b><span>${esc(when)}</span></p><div class="mg">` +
+      M.items.map(it => { const d = dir(it.chg); const c = String(it.chg || "").replace(/^[+\-−]/, "");
+        return `<a class="${d}" href="${safeUrl(it.url)}" target="_blank" rel="noopener"><span class="k">${esc(it.k)}</span><span class="v">${esc(it.v)}</span><span class="c">${arrow[d]} ${esc(c)}<em> ${say[d]}</em></span></a>`; }).join("") +
+      `</div>` + (M.say ? `<p class="say">${esc(M.say)}</p>` : "");
+    mk.hidden = false;
+  } else { mk.hidden = true; mk.innerHTML = ""; }
   const isLatest = ed.date === dates[0];
   $("oldBox").innerHTML = isLatest ? "" : `<div class="old"><span>${esc(longDate(ed.date))} 신문을 보고 있어요</span><button type="button" id="toLatest">오늘 신문 보기</button></div>`;
   if (!isLatest) $("toLatest").addEventListener("click", () => go(dates[0]));

@@ -1,0 +1,1 @@
+name: 아침 알림 예약부터 run: python3 tools/send_push.py

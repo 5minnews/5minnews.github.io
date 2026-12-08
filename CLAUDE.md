@@ -9,7 +9,12 @@
 ## 매일 할 일 (순서대로)
 1. 오늘 날짜를 **한국 시간(KST)**으로 정한다. `TZ=Asia/Seoul date +%F`
 2. 뉴스를 찾는다(웹 검색). 코너별 후보를 넉넉히 모은다.
+   - 검색어에 오늘 날짜를 넣는다(예: "2026년 12월 9일 국내 뉴스", "12월 9일 환율"). 지난해 기사가 섞여 나오면 버린다.
 3. **원문 확인**: 후보마다 한국어 기사 페이지를 직접 열어 날짜·제목·핵심 사실을 확인한다. 검색 요약만 보고 쓰지 않는다.
+   - 여는 방법: 먼저 WebFetch. 실패하면 Bash로 `curl -sL --max-time 20 -A 'Mozilla/5.0' '주소'` 로 받아 HTML 태그를 걷어 내고 본문을 읽는다.
+   - 둘 다 안 되면 그 언론사는 건너뛰고, 같은 사건을 다룬 다른 국내 언론사 기사를 찾아 연다. 확인 안 된 기사는 버린다.
+   - 처음 몇 곳이 막혀도 바로 포기하지 말고 최소 10곳(예: yna.co.kr, newsis.com, news1.kr, hankyung.com, mk.co.kr, chosun.com, joongang.co.kr, donga.com, khan.co.kr, sbs.co.kr, ytn.co.kr, zdnet.co.kr, kmib.co.kr, nocutnews.co.kr, kidok.com)을 시도한다.
+   - 그래도 신문 한 장을 채울 만큼 확인이 안 되면 아무것도 커밋하지 말고, 어떤 주소가 어떤 오류로 막혔는지 표로 보고하고 끝낸다.
 4. `editions/YYYY-MM-DD.json`을 아래 형식대로 쓴다.
 5. `editions/index.json`의 `dates` 맨 앞에 오늘 날짜를 넣는다.
 6. `python3 tools/check.py --cleanup` 실행 → 오류가 0개가 될 때까지 고친다. (90일 지난 신문도 이때 지워진다.)

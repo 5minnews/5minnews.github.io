@@ -1,0 +1,15 @@
+{
+  "name": "오분뉴스",
+  "short_name": "오분뉴스",
+  "description": "바빠도, 관심 없어도 5분이면 읽는 아침 한 장 신문",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f0e1",
+  "theme_color": "#1b1814",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

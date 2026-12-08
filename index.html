@@ -3,28 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>5min NEWS 오분신문</title>
-<meta name="claude:search" content="매일 아침 주요 뉴스를 제목 한 줄과 요약 한 줄로 모아 5분 안에 읽게 만든 한 장짜리 신문입니다. 오늘의 1면, 세계, 국내, 기독교, 경제·내 지갑, 요즘 핫이슈, 오늘의 좋은 소식, 오늘의 한 단어와 날씨가 실립니다. 조간·화보·옛날 신문 세 가지 레트로 모양과 글씨 크기를 골라 두면 다음에도 그대로 열리고, 지난 신문도 날짜별로 볼 수 있습니다. 아침 뉴스 브리핑, 뉴스레터.">
+<title>5min NEWS 오분뉴스</title>
+<meta name="claude:search" content="매일 아침 주요 뉴스를 제목 한 줄과 요약 한 줄로 모아 5분 안에 읽게 만든 한 장짜리 신문입니다. 오늘의 1면, 세계, 국내, 기독교, 경제·내 지갑, 요즘 핫이슈, 오늘의 좋은 소식, 오늘의 한 단어와 날씨가 실립니다. 레트로 신문 모양(조간·옛날 신문)과 요즘 앱 같은 카드뉴스 모양, 글씨 크기를 골라 두면 다음에도 그대로 열리고, 지난 신문도 날짜별로 볼 수 있습니다. 아침 뉴스 브리핑, 뉴스레터.">
 <meta name="description" content="바빠도, 관심 없어도 5분이면 세상 돌아가는 게 보이는 아침 한 장 신문">
 <meta property="og:type" content="website">
-<meta property="og:title" content="오분신문 — 5분이면 읽는 아침 신문">
+<meta property="og:title" content="오분뉴스 — 5분이면 읽는 아침 신문">
 <meta property="og:description" content="바빠도, 관심 없어도 5분이면 세상 돌아가는 게 보입니다. 매일 아침 8시 발행.">
 <meta property="og:url" content="https://jdh0818.github.io/5min-news/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#1b1814">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=Do+Hyeon&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 /* VOICE everyday: 아침 식탁에서 펼치는 얇은 신문 한 장, 조용하고 친근하게
-   IDEA 활판 신문의 제호·괘선·단 구성, 끝에 찍는 붉은 확인 도장. 모양 A 조간 / B 70년대 주말 화보 / C 70년대 한국 신문
+   IDEA 활판 신문의 제호·괘선·단 구성, 끝에 찍는 붉은 확인 도장. 모양 A 조간 / B 요즘 앱 카드뉴스 / C 70년대 한국 신문
    PICTURE 신문 1면 그 자체: 제호와 날씨 상자, 크게 짠 오늘의 1면 기사
-   COLOUR A 누런 신문지·먹·인주 빨강 / B 겨자색·고동색·주황 / C 바랜 종이·청먹·벽돌색
-   TYPE 제목 Noto Serif KR 900(B는 Do Hyeon), 본문은 읽기 쉬운 Pretendard
-   LAYOUT 폰은 한 단, 넓은 화면은 1면 아래 두 단. B는 둥근 상자 카드, C는 코너 이름을 세로 상자로 */
+   COLOUR A 누런 신문지·먹·인주 빨강 / B 연회색 바탕·흰 카드·코너별 파스텔·남보라 그라데이션 / C 바랜 종이·청먹·벽돌색
+   TYPE 제목 Noto Serif KR 900(B는 Pretendard 800~900), 본문은 읽기 쉬운 Pretendard
+   LAYOUT 폰은 한 단, 넓은 화면은 1면 아래 두 단. B는 둥근 색 카드(데스크톱 두 단 카드), C는 코너 이름을 세로 상자로 */
 :root{color-scheme:light dark;--bg:light-dark(#e9dfc9,#1a1713);--paper:light-dark(#f7f0e1,#24201a);--ink:light-dark(#1b1814,#efe7d4);--soft:light-dark(#5e5547,#b9ae96);--rule:light-dark(#1b1814,#d9cfb8);--red:light-dark(#b0241b,#e8695d);--tint:light-dark(#ebe1c9,#2e2921);--head:"Noto Serif KR","AppleMyungjo",serif}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
-body[data-v=b]{--bg:light-dark(#e8b84a,#120c07);--paper:light-dark(#fcf4de,#22180f);--ink:light-dark(#3a2212,#f6e7c8);--soft:light-dark(#76563c,#c9ad8a);--rule:light-dark(#3a2212,#e9d3ad);--red:light-dark(#d4511f,#ff8a5c);--tint:light-dark(#f6e3b4,#33251a);--head:"Do Hyeon","Pretendard Variable",sans-serif}
+body[data-v=b]{--bg:light-dark(#f2f4f7,#0e1014);--paper:light-dark(#ffffff,#1a1d23);--ink:light-dark(#191f28,#f2f4f6);--soft:light-dark(#5b6472,#9aa3b2);--rule:light-dark(#e1e5ea,#2c3038);--red:light-dark(#4f43e6,#a49cff);--tint:light-dark(#eef0f4,#252830);--head:"Pretendard Variable","Pretendard","Apple SD Gothic Neo",sans-serif}
 body[data-v=c]{--bg:light-dark(#d8cba8,#14171d);--paper:light-dark(#efe4c6,#1d2129);--ink:light-dark(#1f2a44,#e4dcc4);--soft:light-dark(#55607a,#a9b0c0);--rule:light-dark(#1f2a44,#c9c1a8);--red:light-dark(#a3361f,#e07a5f);--tint:light-dark(#e4d7b4,#262b35)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
@@ -113,27 +117,78 @@ li.item:first-child{border-top:0}
 footer{font-size:13px;color:var(--soft);margin-top:16px;display:grid;gap:4px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;font-size:15px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 .toast.on{opacity:1}
-/* B 화보 */
-body[data-v=b] .top{background:var(--ink);color:var(--paper);border:0;margin:0 calc(-1*max(4vw,16px));padding:7px max(4vw,16px)}
-body[data-v=b] .name h1{font:400 clamp(52px,12vw,108px)/.95 "Do Hyeon",sans-serif;color:var(--ink);text-shadow:4px 4px 0 var(--red)}
-body[data-v=b] .name p{font-weight:400}
-body[data-v=b] .wx{border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);background:var(--tint)}
-body[data-v=b] .dbl{border-top:6px solid var(--red);border-bottom:2px solid var(--ink);height:12px}
-body[data-v=b] .lead{background:var(--tint);border:2px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:20px;margin:18px 6px 8px 0}
-body[data-v=b] .lead h2{font-weight:400;line-height:1.15}
-body[data-v=b] .kicker{background:var(--red);border-radius:999px;padding:7px 12px}
-body[data-v=b] .why{background:var(--paper);border-radius:10px}
-body[data-v=b] .cols{gap:0 22px}
-body[data-v=b] .cols>section{border:2px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:14px 16px 8px;margin:16px 6px 4px 0}
-@media(min-width:880px){body[data-v=b] .cols>section:nth-child(odd){padding-right:16px;margin-right:6px;border-right:2px solid var(--ink)}}
-body[data-v=b] section h3{font-weight:400;font-size:24px}
-body[data-v=b] section h3 small{font-size:13px}
-body[data-v=b] .no{font:800 13px/26px "Pretendard Variable",sans-serif;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);color:var(--ink);text-align:center}
-body[data-v=b] .read .no{background:var(--red);border-color:var(--red);color:#fff}
-body[data-v=b] .good,body[data-v=b] .word{border:2px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);margin-right:6px}
-body[data-v=b] .word{background:var(--tint)}
-body[data-v=b] .word h3{font-weight:400}
-body[data-v=b] .done{border-radius:999px;box-shadow:4px 4px 0 var(--red)}
+/* B 카드뉴스: 요즘 앱처럼 코너마다 파스텔 색 카드, 1면은 그라데이션 카드, 큰 번호 */
+body[data-v=b] .sheet{background:transparent;box-shadow:none}
+body[data-v=b] .pick button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--paper)}
+body[data-v=b] .top{border:0;padding:6px 2px 0;font-weight:600}
+body[data-v=b] .mast{padding:14px 0 6px}
+body[data-v=b] .name h1{font:900 clamp(42px,9vw,76px)/1 var(--head);letter-spacing:-.05em}
+body[data-v=b] .name h1::after{content:"";display:inline-block;width:.17em;height:.17em;border-radius:50%;background:var(--red);margin-left:.05em}
+body[data-v=b] .name p{font:500 15px/1.45 var(--head);color:var(--soft)}
+body[data-v=b] .wx{--red:#ffd84d;border:0;border-radius:22px;padding:12px 18px 12px 14px;color:#fff;background:linear-gradient(160deg,light-dark(#64b3ff,#2c55b8),light-dark(#3a6cf4,#1b2c6e));box-shadow:0 10px 24px -14px #3a6cf4}
+body[data-v=b] .wx small{color:rgba(255,255,255,.88)}
+body[data-v=b] .dbl{display:none}
+body[data-v=b] .meta{border:0;padding:10px 0 6px}
+body[data-v=b] .tools button{border:0;border-radius:999px;padding:0 16px;background:var(--ink);color:var(--paper)}
+body[data-v=b] .tools button:hover{opacity:.85;background:var(--ink)}
+body[data-v=b] .old{border-radius:16px}
+body[data-v=b] .old button{border-radius:999px}
+body[data-v=b] .bar{border:0;margin:0 calc(-1*max(4vw,16px));padding:8px max(4vw,16px);background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+body[data-v=b] .links{gap:6px}
+body[data-v=b] .links button{border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule)}
+body[data-v=b] .links button:hover,body[data-v=b] .links button:focus-visible{background:var(--tint)}
+body[data-v=b] .count{border:0;border-radius:999px;padding:8px 12px;margin-left:2px;background:color-mix(in srgb,var(--red) 13%,var(--paper))}
+body[data-v=b] [id^="s-"]{scroll-margin-top:70px}
+body[data-v=b] .lead{position:relative;overflow:hidden;isolation:isolate;border:0;border-radius:28px;padding:26px 22px 22px;margin:12px 0 14px;color:#fff;background:radial-gradient(110% 90% at 100% 0%,#c06bff 0%,transparent 60%),linear-gradient(150deg,#3b33dc,#6b3cf0);box-shadow:0 20px 40px -24px #4b3be6}
+body[data-v=b] .lead::after{content:"1";position:absolute;z-index:-1;right:-4px;top:-40px;font:900 210px/1 var(--head);letter-spacing:-.06em;color:#fff;opacity:.12;pointer-events:none}
+body[data-v=b] .kicker{background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:7px 12px}
+body[data-v=b] .lead h2{font:800 clamp(28px,6.4vw,44px)/1.22 var(--head);letter-spacing:-.035em}
+body[data-v=b] .lead .sum{color:rgba(255,255,255,.92)}
+body[data-v=b] .why{border:0;border-radius:16px;padding:12px 14px;background:rgba(255,255,255,.14)}
+body[data-v=b] .why b{color:#ffe27a;display:block;margin-bottom:2px}
+body[data-v=b] .more{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;color:#3b33dc;font-weight:800}
+body[data-v=b] .more:focus-visible{outline:2px solid #fff;outline-offset:3px}
+body[data-v=b] .cols{gap:14px}
+@media(min-width:880px){body[data-v=b] .cols>section:nth-child(odd){border-right:0;padding-right:20px;margin-right:0}body[data-v=b] .cols>section:last-child:nth-child(odd){grid-column:1/-1}body[data-v=b] .cols>section:last-child:nth-child(odd) ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0 24px}body[data-v=b] .cols>section:last-child:nth-child(odd) li.item{border-top:0}}
+body[data-v=b] section,body[data-v=b] .good{--c:var(--red);--ct:light-dark(color-mix(in oklab,var(--c) 72%,#000),color-mix(in oklab,var(--c) 62%,#fff))}
+body[data-v=b] #s-world{--c:#2f80ed}
+body[data-v=b] #s-korea{--c:#12b886}
+body[data-v=b] #s-faith{--c:#8b5cf6}
+body[data-v=b] #s-money{--c:#f59f00}
+body[data-v=b] #s-hot{--c:#f0457a}
+body[data-v=b] .good{--c:#22a85a}
+body[data-v=b] .cols>section{border:0;border-radius:24px;padding:20px 20px 8px;background:color-mix(in srgb,var(--c) 10%,var(--paper))}
+body[data-v=b] section h3{font:800 21px/1.25 var(--head);letter-spacing:-.02em;align-items:center;gap:4px 8px}
+body[data-v=b] section h3::before{content:"";flex:none;width:12px;height:12px;border-radius:4px;background:var(--c)}
+body[data-v=b] section h3 small{flex-basis:100%;padding-left:20px;font-size:13.5px}
+body[data-v=b] li.item{grid-template-columns:2.1em minmax(0,1fr);padding:14px 0;border-top:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
+body[data-v=b] li.item:first-child{border-top:0}
+body[data-v=b] .no{font:800 30px/1 var(--head);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--ct) 35%,transparent);transition:color .5s}
+body[data-v=b] .read .no{color:var(--ct)}
+body[data-v=b] .item h4,body[data-v=b] .good h4{font-weight:700;font-size:17.5px}
+body[data-v=b] .go{color:var(--ct)}
+body[data-v=b] .good{border:0;border-radius:24px;margin-top:14px;padding:20px;background:color-mix(in srgb,var(--c) 12%,var(--paper))}
+body[data-v=b] .good .lab,body[data-v=b] .word .lab{display:inline-block;border-radius:999px;padding:5px 11px;margin-bottom:10px;font-size:13px}
+body[data-v=b] .good .lab{background:var(--ct);color:var(--paper)}
+body[data-v=b] .word{border:0;border-radius:24px;margin-top:14px;padding:22px;background:var(--ink);color:var(--paper);justify-items:start}
+body[data-v=b] .word .lab{background:color-mix(in srgb,var(--paper) 16%,transparent);color:var(--paper)}
+body[data-v=b] .word h3{font:800 28px/1.25 var(--head);letter-spacing:-.03em}
+body[data-v=b] .word p{color:color-mix(in srgb,var(--paper) 82%,transparent)}
+body[data-v=b] .done,body[data-v=b] .stamp{border:0;color:#fff;background:linear-gradient(135deg,#3b33dc,#7a45f5);box-shadow:0 14px 30px -14px #4b3be6}
+body[data-v=b] .done{border-radius:999px;min-height:56px;width:min(100%,360px);padding:0 28px}
+body[data-v=b] .done:hover,body[data-v=b] .done:focus-visible{filter:brightness(1.1);background:linear-gradient(135deg,#3b33dc,#7a45f5);color:#fff;outline:2px solid var(--red);outline-offset:3px}
+body[data-v=b] .stamp{width:128px;height:128px;border-radius:50%;transform:none;font:800 26px/1.15 var(--head)}
+body[data-v=b] .stamp::before{content:"✓";font-size:30px;line-height:1}
+body[data-v=b] .stamp small{color:rgba(255,255,255,.85)}
+body[data-v=b] .end.on .stamp{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){body[data-v=b] .end.on .stamp{animation:none}body[data-v=b] .no{transition:none}}
+body[data-v=b] .nav{border-top:0}
+body[data-v=b] .nav button{border:0;border-radius:999px;padding:0 18px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule)}
+body[data-v=b] .arch a{border:0;border-radius:12px;background:var(--paper)}
+body[data-v=b] .arch a[aria-current]{background:var(--ink);color:var(--paper)}
+body[data-v=b] .toast{border-radius:999px}
+@media(max-width:600px){body[data-v=b] .lead{border-radius:24px;padding:22px 18px 18px}body[data-v=b] .cols>section{padding:18px 16px 6px}body[data-v=b] .good,body[data-v=b] .word{padding:18px}}
 /* C 옛날 신문 */
 body[data-v=c] .name h1{display:none}
 body[data-v=c] .mast{grid-template-columns:auto minmax(0,1fr) auto}
@@ -155,7 +210,7 @@ body[data-v=c] .good{border:2px solid var(--rule);border-top-width:4px}
 <body data-v="a">
 <div class="pick" role="group" aria-label="신문 모양과 글씨 크기"><span>신문 모양</span>
   <button type="button" data-v="a" aria-pressed="true">A 조간</button>
-  <button type="button" data-v="b" aria-pressed="false">B 화보</button>
+  <button type="button" data-v="b" aria-pressed="false">B 카드뉴스</button>
   <button type="button" data-v="c" aria-pressed="false">C 옛날 신문</button>
   <span class="sep" aria-hidden="true"></span>
   <button type="button" id="bigBtn" aria-pressed="false">가 글씨 크게</button>
@@ -164,15 +219,15 @@ body[data-v=c] .good{border:2px solid var(--rule);border-top-width:4px}
 <div class="sheet">
   <div class="top"><span id="dateLine">오늘의 신문</span><span>아침 8시 발행</span></div>
   <header class="mast">
-    <div class="vname">오분신문</div>
+    <div class="vname">오분뉴스</div>
     <div class="name">
       <h1>5min News</h1>
-      <p>오분신문 — 바빠도, 관심 없어도, 5분이면 세상 돌아가는 게 보입니다</p>
+      <p>오분뉴스 — 바빠도, 관심 없어도, 5분이면 세상 돌아가는 게 보입니다</p>
     </div>
     <a class="wx" id="wx" href="https://www.weather.go.kr/" target="_blank" rel="noopener" aria-label="오늘 날씨, 기상청에서 자세히"></a>
   </header>
   <hr class="dbl">
-  <div class="meta"><span id="metaLine"><b>오늘 읽는 데 약 5분</b></span><span class="tools"><button type="button" id="shareBtn">친구에게 공유</button></span></div>
+  <div class="meta"><span id="metaLine"><b>오늘 읽는 데 약 5분</b></span><span class="tools"><button type="button" id="pushBtn" hidden>🔔 아침 알림 받기</button><button type="button" id="shareBtn">친구에게 공유</button></span></div>
   <div id="oldBox"></div>
   <nav class="bar" aria-label="코너 바로가기"><div class="links" id="links"></div><span class="count" id="count"></span></nav>
 
@@ -185,7 +240,7 @@ body[data-v=c] .good{border:2px solid var(--rule);border-top-width:4px}
   <details class="arch" id="arch" hidden><summary>지난 신문 모아 보기 (90일 보관)</summary><ul id="archList"></ul></details>
 
   <footer>
-    <span>기사는 원문을 옮기지 않고 오분신문이 직접 요약했습니다. 제목을 누르면 한국어 원문 기사로 이동합니다.</span>
+    <span>기사는 원문을 옮기지 않고 오분뉴스가 직접 요약했습니다. 제목을 누르면 한국어 원문 기사로 이동합니다.</span>
     <span>지난 신문은 90일 동안 보관됩니다.</span>
   </footer>
 </div>
@@ -206,7 +261,7 @@ const longDate = s => { const [y,m,d] = parts(s); return `${y}년 ${m}월 ${d}�
 const shortDate = s => { if(!s) return ""; const [,m,d] = parts(s); return `${m}.${String(d).padStart(2,"0")}`; };
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const $ = id => document.getElementById(id);
-const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(()=>t.classList.remove("on"), 2200); };
+const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(()=>t.classList.remove("on"), Math.max(2200, msg.length*80)); };
 
 /* 모양·글씨 크기: 고르면 기억 */
 const LOOK = "5min-look", SIZE = "5min-size";
@@ -238,7 +293,7 @@ let dates = [], cur = null, readObs = null;
 
 const render = ed => {
   cur = ed.date;
-  document.title = `오분신문 ${shortDate(ed.date)}`;
+  document.title = `오분뉴스 ${shortDate(ed.date)}`;
   $("dateLine").textContent = longDate(ed.date);
   const w = ed.weather;
   $("wx").innerHTML = w ? `<svg viewBox="0 0 40 40" aria-hidden="true">${icons[w.sky]||icons.cloud}</svg><b>${esc(w.lo)}° / ${esc(w.hi)}°</b><small>${esc(w.city)} · ${esc(w.label)}</small>` : "";
@@ -331,13 +386,51 @@ $("shareBtn").addEventListener("click", async () => {
   const base = location.href.split("#")[0];
   const url = cur && cur !== dates[0] ? `${base}#${cur}` : base;
   const head = document.querySelector(".lead h2")?.textContent || "";
-  const text = `오늘의 오분신문 ☕ ${head}`;
+  const text = `오늘의 오분뉴스 ☕ ${head}`;
   try {
-    if (navigator.share) { await navigator.share({title:"오분신문", text, url}); return; }
+    if (navigator.share) { await navigator.share({title:"오분뉴스", text, url}); return; }
   } catch (e) { if (e && e.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("링크를 복사했어요. 카톡에 붙여 넣어 보내세요"); }
   catch (e) { toast("복사가 막혀 있어요. 주소창의 주소를 복사해 주세요"); }
 });
+
+/* 아침 8시 알림(웹 푸시, OneSignal). 앱 ID를 넣기 전에는 버튼이 보이지 않는다. */
+const ONESIGNAL_APP_ID = "923ed4fa-95e4-4125-95c1-ee077c765988";
+if (ONESIGNAL_APP_ID) {
+  const ua = navigator.userAgent;
+  const inKakao = /KAKAOTALK/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const btn = $("pushBtn");
+  btn.hidden = false;
+  const markOn = () => { btn.textContent = "🔔 알림 켜짐"; btn.setAttribute("aria-pressed", "true"); };
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  if (!inKakao && !(isIOS && !standalone)) {
+    const s = document.createElement("script");
+    s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"; s.defer = true;
+    document.head.appendChild(s);
+    OneSignalDeferred.push(async OneSignal => {
+      await OneSignal.init({
+        appId: ONESIGNAL_APP_ID,
+        serviceWorkerPath: "5min-news/push/onesignal/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/5min-news/push/onesignal/" }
+      });
+      if (OneSignal.User.PushSubscription.optedIn) markOn();
+      OneSignal.User.PushSubscription.addEventListener("change", e => { if (e.current.optedIn) { markOn(); toast("내일 아침 8시에 알려 드릴게요 ☕"); } });
+    });
+  }
+  btn.addEventListener("click", () => {
+    if (inKakao) { toast("카카오톡 안에서는 알림을 켤 수 없어요. 오른쪽 아래 ⋮ → '다른 브라우저로 열기' 후 눌러 주세요"); return; }
+    if (isIOS && !standalone) { toast("아이폰은 사파리 공유 버튼 → '홈 화면에 추가' 후, 홈 화면의 오분뉴스 아이콘으로 열어 눌러 주세요"); return; }
+    if (!("Notification" in window)) { toast("이 브라우저는 알림을 지원하지 않아요. 크롬이나 사파리로 열어 주세요"); return; }
+    if (Notification.permission === "denied") { toast("알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요"); return; }
+    OneSignalDeferred.push(async OneSignal => {
+      if (OneSignal.User.PushSubscription.optedIn) { toast("이미 알림이 켜져 있어요 ☕"); return; }
+      await OneSignal.Notifications.requestPermission();
+      if (OneSignal.Notifications.permission && !OneSignal.User.PushSubscription.optedIn) await OneSignal.User.PushSubscription.optIn();
+    });
+  });
+}
 
 (async () => {
   try {

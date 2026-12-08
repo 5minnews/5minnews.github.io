@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""오분신문 신문 파일 검사기.
+"""오분뉴스 신문 파일 검사기.
 
 사용법:
   python3 tools/check.py             # editions/ 안의 모든 신문과 index.json 검사

@@ -1,4 +1,4 @@
-# 오분신문(5min NEWS) 편집 지침 — 매일 아침 자동 발행
+# 오분뉴스(5min NEWS) 편집 지침 — 매일 아침 자동 발행
 
 이 저장소는 GitHub Pages로 공개되는 한 장짜리 아침 신문이다. 매일 06:30(한국 시간)에 클라우드 예약 작업이 이 지침대로 그날 신문을 만든다. 08:00에 독자에게 알림이 간다.
 
@@ -14,11 +14,12 @@
    - 여는 방법: 먼저 WebFetch. 실패하면 Bash로 `curl -sL --max-time 20 -A 'Mozilla/5.0' '주소'` 로 받아 HTML 태그를 걷어 내고 본문을 읽는다.
    - 둘 다 안 되면 그 언론사는 건너뛰고, 같은 사건을 다룬 다른 국내 언론사 기사를 찾아 연다. 확인 안 된 기사는 버린다.
    - 처음 몇 곳이 막혀도 바로 포기하지 말고 최소 10곳(예: yna.co.kr, newsis.com, news1.kr, hankyung.com, mk.co.kr, chosun.com, joongang.co.kr, donga.com, khan.co.kr, sbs.co.kr, ytn.co.kr, zdnet.co.kr, kmib.co.kr, nocutnews.co.kr, kidok.com)을 시도한다.
+   - **매일경제·뉴스1처럼 사이트가 자동 접속을 막는 언론사**는 네이버 뉴스에 실린 같은 기사로 읽는다. 언론사별 최신 기사 목록: 매일경제 `https://media.naver.com/press/009`, 뉴스1 `https://media.naver.com/press/421`(다른 언론사도 같은 방식). 기사 주소는 `https://n.news.naver.com/article/009/기사번호` 꼴이고, 이 네이버 기사 주소를 그대로 원문 링크(url)로 쓴다. 언론사 이름(src)은 원래 언론사(예: 매일경제)로 적는다. 접속 차단(보안 확인 페이지)을 피하려고 헤더를 바꾸는 등 우회는 하지 않는다.
    - 그래도 신문 한 장을 채울 만큼 확인이 안 되면 아무것도 커밋하지 말고, 어떤 주소가 어떤 오류로 막혔는지 표로 보고하고 끝낸다.
 4. `editions/YYYY-MM-DD.json`을 아래 형식대로 쓴다.
 5. `editions/index.json`의 `dates` 맨 앞에 오늘 날짜를 넣는다.
 6. `python3 tools/check.py --cleanup` 실행 → 오류가 0개가 될 때까지 고친다. (90일 지난 신문도 이때 지워진다.)
-7. 커밋 메시지 `오분신문 YYYY-MM-DD` 로 main에 커밋하고 push한다.
+7. 커밋 메시지 `오분뉴스 YYYY-MM-DD` 로 main에 커밋하고 push한다.
 - 같은 날짜 파일이 이미 있으면 덮어쓰지 말고 멈춘다(사람이 고친 것일 수 있음).
 
 ## 구성 (순서·개수 고정)

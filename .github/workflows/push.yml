@@ -1,1 +1,24 @@
-name: 아침 알림 예약부터 run: python3 tools/send_push.py
+name: 아침 알림 예약
+
+on:
+  push:
+    branches: [main]
+    paths: ["editions/20*.json"]
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "지금 바로 테스트 알림 보내기"
+        type: boolean
+        default: true
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: OneSignal 알림 예약
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test && '1' || '0' }}
+        run: python3 tools/send_push.py

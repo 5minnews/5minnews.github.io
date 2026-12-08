@@ -70,7 +70,8 @@ body.big .sheet{zoom:1.15}
 .mkt .say{margin:8px 0 0;font-size:15px;line-height:1.5}
 @media(max-width:600px){.mkt .mg{gap:6px}.mkt a{padding:7px 8px}.mkt .v{font-size:16px}.mkt .c em{display:block;font-weight:600}}
 @media(max-width:600px){body.big .mkt .mg{grid-template-columns:1fr}body.big .mkt a{display:flex;align-items:baseline;gap:10px}body.big .mkt .k{flex:0 0 5.6em}body.big .mkt .v{flex:0 0 auto}body.big .mkt .c em{display:inline}}
-.tools{display:flex;gap:6px}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button[hidden]{display:none}
 .tools button{min-height:40px;padding:0 12px;border:1px solid var(--rule);background:transparent;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer}
 .tools button:hover{background:var(--tint)}
 .old{background:var(--red);color:#fff;padding:10px 14px;margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
@@ -336,7 +337,7 @@ body[data-v=c] .apop .x{border-radius:10px;font-weight:600}
     <a class="wx" id="wx" href="https://www.weather.go.kr/" target="_blank" rel="noopener" aria-label="오늘 날씨, 기상청에서 자세히"></a>
   </header>
   <hr class="dbl">
-  <div class="meta"><span id="metaLine"><b>오늘 읽는 데 약 5분</b></span><span class="tools"><button type="button" id="pushBtn" hidden>🔔 아침 알림 받기</button><button type="button" id="shareBtn">친구에게 공유</button></span></div>
+  <div class="meta"><span id="metaLine"><b>오늘 읽는 데 약 5분</b></span><span class="tools"><button type="button" id="pushBtn" hidden>🔔 아침 알림 받기</button><button type="button" id="shareBtn">친구에게 공유</button><button type="button" id="installBtn" hidden>📲 앱으로 설치</button></span></div>
   <section class="mkt" id="mkt" aria-label="증시 한눈에" hidden></section>
   <div id="oldBox"></div>
   <nav class="bar" aria-label="코너 바로가기"><div class="links" id="links"></div><span class="count" id="count"></span></nav>
@@ -394,7 +395,7 @@ const track = (name, title) => {
     try { history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); } catch (e) {}
   }
   track("look-" + (store.get("5min-look", "a") || "a"), "보고 있는 모양");
-  const names = {done: "다 읽었어요", shareBtn: "친구에게 공유 열기", shareKakao: "카카오톡으로 보내기", shareGo: "다른 앱으로 공유", shareCopy: "소개 글 복사", pushBtn: "알림 버튼 누름", alarmGo: "알림 켜기 누름", alarmOff: "알림 끄기", bigBtn: "글씨 크게"};
+  const names = {done: "다 읽었어요", shareBtn: "친구에게 공유 열기", shareKakao: "카카오톡으로 보내기", shareGo: "다른 앱으로 공유", shareCopy: "소개 글 복사", pushBtn: "알림 버튼 누름", alarmGo: "알림 켜기 누름", alarmOff: "알림 끄기", bigBtn: "글씨 크게", installBtn: "앱으로 설치 누름", alarmInstall: "알림 창에서 앱 설치 누름"};
   document.addEventListener("click", e => {
     const t = e.target.closest("button,a"); if (!t) return;
     if (t.id && names[t.id]) track("click-" + t.id, names[t.id]);
@@ -633,6 +634,35 @@ const KAKAO_JS_KEY = "4f3f785d59c66120e1494946f30010b9";
   fromHash();
 }
 
+/* 앱으로 설치(안드로이드·PC의 크롬·엣지·삼성 인터넷): 브라우저가 '설치 가능'이라고 알려 줄 때만 버튼을 보인다. 강요하지 않음.
+   아이폰은 이 기능이 없어 버튼이 보이지 않는다(아이폰은 알림 안내창의 '홈 화면에 추가'). */
+{
+  let deferred = null;
+  const ib = $("installBtn");
+  const isApp = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const install = async () => {
+    if (!deferred) { toast("브라우저 메뉴(⋮)에서 '앱 설치'를 눌러도 설치할 수 있어요"); return; }
+    const d = deferred; deferred = null; ib.hidden = true;
+    try {
+      await d.prompt();
+      const { outcome } = await d.userChoice;
+      track(outcome === "accepted" ? "install-accepted" : "install-dismissed", outcome === "accepted" ? "앱 설치 수락" : "앱 설치 취소");
+    } catch (e) {}
+  };
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();            // 브라우저가 스스로 띄우는 설치 배너 대신, 원하는 사람만 버튼으로
+    deferred = e;
+    if (!isApp()) ib.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => {
+    deferred = null; ib.hidden = true;
+    track("app-installed", "앱 설치됨");
+    toast("설치됐어요! 홈 화면의 오분뉴스 아이콘으로 열어 보세요 ☕");
+  });
+  ib.addEventListener("click", install);
+  window.__install = { can: () => !!deferred && !isApp(), run: install };
+}
+
 /* 아침 8시 알림(웹 푸시, OneSignal). 앱 ID를 넣기 전에는 버튼이 보이지 않는다. */
 const ONESIGNAL_APP_ID = "923ed4fa-95e4-4125-95c1-ee077c765988";
 if (ONESIGNAL_APP_ID) {
@@ -656,7 +686,7 @@ if (ONESIGNAL_APP_ID) {
         serviceWorkerParam: { scope: "/5min-news/push/onesignal/" }
       });
       if (OneSignal.User.PushSubscription.optedIn) markOn();
-      OneSignal.User.PushSubscription.addEventListener("change", e => { if (e.current.optedIn) { markOn(); toast("내일 아침 8시에 알려 드릴게요 ☕"); track("alarm-on", "알림 켜짐(구독)"); } else if (e.previous && e.previous.optedIn) markOff(); });
+      OneSignal.User.PushSubscription.addEventListener("change", e => { if (e.current.optedIn) { markOn(); toast("내일 아침 8시에 알려 드릴게요 ☕"); track("alarm-on", "알림 켜짐(구독)"); if (window.__install?.can()) setTimeout(() => toast("원하면 위쪽 '📲 앱으로 설치'로 홈 화면에 오분뉴스를 둘 수 있어요"), 3500); } else if (e.previous && e.previous.optedIn) markOff(); });
     });
   }
   let on = false;
@@ -678,8 +708,9 @@ if (ONESIGNAL_APP_ID) {
         : `화면 아래 <b>공유 버튼 □↑</b>을 눌러요<br><small>안 보이면 <b>···</b> → <b>공유</b></small>`;
       body = `<p>아이폰은 <b>홈 화면에 오분뉴스를 한 번만 추가</b>하면 알림을 받을 수 있어요.<br><small>애플 규칙이라 버튼 하나로 끝낼 수는 없어요. 딱 3단계예요.${br ? ` 지금 쓰는 <b>${br}</b>에서 그대로 하면 돼요.` : ""}</small></p><ol><li>${step1}</li><li><b>홈 화면에 추가</b> → <b>추가</b><br><small>목록에 안 보이면 아래로 내려 찾아 주세요</small></li><li>홈 화면의 <b>오분뉴스</b> 아이콘을 열면 알림 창이 <b>바로 떠요</b> → <b>허용</b></li></ol><small>홈 화면 아이콘은 브라우저와 따로, 앱처럼 열려요.</small>`;
     } else if (on) {
-      body = `<p>알림이 켜져 있어요 ✓<br>매일 아침 8시에 오늘의 1면을 알려 드릴게요.</p><small>그만 받고 싶으면 '알림 끄기'를 누르세요. 언제든 다시 켤 수 있어요.</small>`;
-      acts = `<button type="button" class="x" id="alarmOff">🔕 알림 끄기</button>`;
+      const canInstall = window.__install?.can();
+      body = `<p>알림이 켜져 있어요 ✓<br>매일 아침 8시에 오늘의 1면을 알려 드릴게요.</p>` + (canInstall ? `<small>원하면 오분뉴스를 앱으로 설치해 홈 화면 아이콘으로 바로 열 수 있어요(선택).</small>` : "") + `<small>그만 받고 싶으면 '알림 끄기'를 누르세요. 언제든 다시 켤 수 있어요.</small>`;
+      acts = (canInstall ? `<button type="button" class="go" id="alarmInstall">📲 앱으로 설치</button>` : "") + `<button type="button" class="x" id="alarmOff">🔕 알림 끄기</button>`;
     } else if (!("Notification" in window)) {
       body = isIOS
         ? `<p>이 아이폰은 아직 웹 알림을 받을 수 없어요. <b>iOS 16.4 이상</b>에서 받을 수 있어요.</p><small>설정 → 일반 → 소프트웨어 업데이트</small>`
@@ -694,6 +725,7 @@ if (ONESIGNAL_APP_ID) {
     $("alarmActs").innerHTML = acts + `<button type="button" class="x" id="alarmClose">닫기</button>`;
     pop.hidden = false;
     $("alarmClose").addEventListener("click", closePop);
+    $("alarmInstall")?.addEventListener("click", () => { closePop(); window.__install?.run(); });
     $("alarmOff")?.addEventListener("click", () => {
       OneSignalDeferred.push(async OneSignal => {
         try {

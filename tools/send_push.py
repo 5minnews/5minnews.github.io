@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 KST = timezone(timedelta(hours=9))
-SITE = "https://jdh0818.github.io/5min-news/"
+SITE = "https://5minnews.github.io/"
 ROOT = Path(__file__).resolve().parent.parent
 SEGMENTS = ["Total Subscriptions", "Subscribed Users", "Active Subscriptions", "All"]
 

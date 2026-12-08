@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>5min NEWS 오분뉴스</title>
-<meta name="claude:search" content="매일 아침 주요 뉴스를 제목 한 줄과 요약 한 줄로 모아 5분 안에 읽게 만든 한 장짜리 신문입니다. 오늘의 1면, 세계, 국내, 기독교, 경제·내 지갑, 요즘 핫이슈, 오늘의 좋은 소식, 오늘의 한 단어와 날씨가 실립니다. 레트로 신문 모양(조간·옛날 신문)과 요즘 앱 같은 카드뉴스 모양, 글씨 크기를 골라 두면 다음에도 그대로 열리고, 지난 신문도 날짜별로 볼 수 있습니다. 아침 뉴스 브리핑, 뉴스레터.">
+<meta name="claude:search" content="매일 아침 주요 뉴스를 제목 한 줄과 요약 한 줄로 모아 5분 안에 읽게 만든 한 장짜리 신문입니다. 오늘의 1면, 세계, 국내, 기독교, 경제·내 지갑, 요즘 핫이슈, 오늘의 좋은 소식, 오늘의 한 단어와 날씨가 실립니다. 레트로 조간, 요즘 앱 같은 카드뉴스, 고급 매거진 같은 프리미엄 세 가지 모양과 글씨 크기를 골라 두면 다음에도 그대로 열리고, 지난 신문도 날짜별로 볼 수 있습니다. 아침 뉴스 브리핑, 뉴스레터.">
 <meta name="description" content="바빠도, 관심 없어도 5분이면 세상 돌아가는 게 보이는 아침 한 장 신문">
 <meta property="og:type" content="website">
 <meta property="og:title" content="오분뉴스 — 5분이면 읽는 아침 신문">
@@ -14,22 +14,22 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#1b1814">
+<meta name="color-scheme" content="only light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 /* VOICE everyday: 아침 식탁에서 펼치는 얇은 신문 한 장, 조용하고 친근하게
-   IDEA 활판 신문의 제호·괘선·단 구성, 끝에 찍는 붉은 확인 도장. 모양 A 조간 / B 요즘 앱 카드뉴스 / C 70년대 한국 신문
+   IDEA 활판 신문의 제호·괘선·단 구성, 끝에 찍는 붉은 확인 도장. 모양 A 조간 / B 요즘 앱 카드뉴스 / C 프리미엄 매거진
    PICTURE 신문 1면 그 자체: 제호와 날씨 상자, 크게 짠 오늘의 1면 기사
-   COLOUR A 누런 신문지·먹·인주 빨강 / B 연회색 바탕·흰 카드·코너별 파스텔·남보라 그라데이션 / C 바랜 종이·청먹·벽돌색
-   TYPE 제목 Noto Serif KR 900(B는 Pretendard 800~900), 본문은 읽기 쉬운 Pretendard
-   LAYOUT 폰은 한 단, 넓은 화면은 1면 아래 두 단. B는 둥근 색 카드(데스크톱 두 단 카드), C는 코너 이름을 세로 상자로 */
-:root{color-scheme:light dark;--bg:light-dark(#e9dfc9,#1a1713);--paper:light-dark(#f7f0e1,#24201a);--ink:light-dark(#1b1814,#efe7d4);--soft:light-dark(#5e5547,#b9ae96);--rule:light-dark(#1b1814,#d9cfb8);--red:light-dark(#b0241b,#e8695d);--tint:light-dark(#ebe1c9,#2e2921);--head:"Noto Serif KR","AppleMyungjo",serif}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+   COLOUR A 누런 신문지·먹·인주 빨강 / B 연회색 바탕·흰 카드·코너별 파스텔·남보라 그라데이션 / C 아이보리·남색 먹·금색 괘선·버건디(어두우면 한밤 남색·금색)
+   TYPE 제목 Noto Serif KR 900(B는 Pretendard 800~900, C는 Noto Serif KR 700 + 숫자·영문 Cormorant Garamond), 본문은 읽기 쉬운 Pretendard
+   기기 다크 모드와 상관없이 늘 밝은 화면(color-scheme: only light, light-dark()는 밝은 값만 씀)
+   LAYOUT 폰은 한 단, 넓은 화면은 1면 아래 두 단. B는 둥근 색 카드(데스크톱 두 단 카드), C는 가운데 제호·가는 금색 괘선·넉넉한 여백 */
+:root{color-scheme:only light;--bg:light-dark(#e9dfc9,#1a1713);--paper:light-dark(#f7f0e1,#24201a);--ink:light-dark(#1b1814,#efe7d4);--soft:light-dark(#5e5547,#b9ae96);--rule:light-dark(#1b1814,#d9cfb8);--red:light-dark(#b0241b,#e8695d);--tint:light-dark(#ebe1c9,#2e2921);--head:"Noto Serif KR","AppleMyungjo",serif}
 body[data-v=b]{--bg:light-dark(#f2f4f7,#0e1014);--paper:light-dark(#ffffff,#1a1d23);--ink:light-dark(#191f28,#f2f4f6);--soft:light-dark(#5b6472,#9aa3b2);--rule:light-dark(#e1e5ea,#2c3038);--red:light-dark(#4f43e6,#a49cff);--tint:light-dark(#eef0f4,#252830);--head:"Pretendard Variable","Pretendard","Apple SD Gothic Neo",sans-serif}
-body[data-v=c]{--bg:light-dark(#d8cba8,#14171d);--paper:light-dark(#efe4c6,#1d2129);--ink:light-dark(#1f2a44,#e4dcc4);--soft:light-dark(#55607a,#a9b0c0);--rule:light-dark(#1f2a44,#c9c1a8);--red:light-dark(#a3361f,#e07a5f);--tint:light-dark(#e4d7b4,#262b35)}
+body[data-v=c]{--bg:light-dark(#ebe5d8,#070b16);--paper:light-dark(#fbf8f1,#0e1527);--ink:light-dark(#14213d,#ede5d3);--soft:light-dark(#5a6275,#a4abbb);--rule:light-dark(#ddd3bf,#26304a);--red:light-dark(#7d1d2f,#e3a1ab);--tint:light-dark(#f3eee2,#151e35);--gold:light-dark(#b08d45,#d4b06a);--goldt:light-dark(#86672a,#d9b874);--deep:light-dark(#14213d,#17213b);--head:"Noto Serif KR","AppleMyungjo",serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
 a{color:inherit}
@@ -115,6 +115,20 @@ li.item:first-child{border-top:0}
 .arch a{display:block;padding:8px 10px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);text-decoration:none;font-variant-numeric:tabular-nums}
 .arch a[aria-current]{background:var(--ink);color:var(--paper)}
 footer{font-size:13px;color:var(--soft);margin-top:16px;display:grid;gap:4px}
+.apop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:0}
+.apop[hidden]{display:none}
+.apop .pop{background:var(--paper);color:var(--ink);width:min(520px,100%);max-height:90vh;overflow:auto;padding:22px 20px 18px;border-top:4px solid var(--red);box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.apop h2{margin:0 0 10px;font-size:21px;font-weight:900}
+.apop p,.apop li{font-size:16px;line-height:1.6;margin:0 0 8px}
+.apop ol{margin:4px 0 12px;padding-left:22px;list-style:decimal}
+.apop ol li{list-style:decimal;display:list-item;padding:0;border:0}
+.apop small{display:block;color:var(--soft);font-size:14px;margin-top:6px}
+.apop .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.apop .go{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;background:var(--red);color:#fff;border:0;font-size:17px;font-weight:800;text-decoration:none;cursor:pointer}
+.apop .x{min-height:48px;padding:0 18px;background:transparent;color:var(--ink);border:1px solid var(--rule);font-size:16px;font-weight:700;cursor:pointer}
+body[data-v=b] .apop .pop{border-top:0;border-radius:22px 22px 0 0}
+body[data-v=b] .apop .go,body[data-v=b] .apop .x{border-radius:999px}
+@media(min-width:601px){.apop{align-items:center}body[data-v=b] .apop .pop{border-radius:22px}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;font-size:15px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 .toast.on{opacity:1}
 /* B 카드뉴스: 요즘 앱처럼 코너마다 파스텔 색 카드, 1면은 그라데이션 카드, 큰 번호 */
@@ -189,29 +203,71 @@ body[data-v=b] .arch a{border:0;border-radius:12px;background:var(--paper)}
 body[data-v=b] .arch a[aria-current]{background:var(--ink);color:var(--paper)}
 body[data-v=b] .toast{border-radius:999px}
 @media(max-width:600px){body[data-v=b] .lead{border-radius:24px;padding:22px 18px 18px}body[data-v=b] .cols>section{padding:18px 16px 6px}body[data-v=b] .good,body[data-v=b] .word{padding:18px}}
-/* C 옛날 신문 */
-body[data-v=c] .name h1{display:none}
-body[data-v=c] .mast{grid-template-columns:auto minmax(0,1fr) auto}
-body[data-v=c] .vname{display:block;writing-mode:vertical-rl;font:900 clamp(30px,7vw,46px)/1 var(--head);letter-spacing:.08em;background:var(--ink);color:var(--paper);padding:12px 8px}
-body[data-v=c] .name p{font-size:clamp(15px,2.6vw,20px);line-height:1.5}
-body[data-v=c] .name p::before{content:"5min NEWS";display:block;font:900 13px/1 "Pretendard Variable",sans-serif;letter-spacing:.06em;color:var(--red);margin-bottom:6px}
-body[data-v=c] .wx{border-width:2px}
-body[data-v=c] section{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;padding:14px 0}
-body[data-v=c] section h3{writing-mode:vertical-rl;background:var(--ink);color:var(--paper);font-size:20px;padding:12px 0;margin:0;align-self:start;align-items:center;letter-spacing:.06em}
-body[data-v=c] section h3 small{display:none}
-body[data-v=c] .lead{border:2px solid var(--rule);padding:16px;margin-top:14px}
-body[data-v=c] .kicker{background:var(--red)}
-body[data-v=c] .no{color:var(--red)}
-body[data-v=c] .read .no{color:var(--ink)}
-body[data-v=c] .good{border:2px solid var(--rule);border-top-width:4px}
-@media(max-width:600px){body{font-size:16px}.lead .sum{font-size:17px}.mast{grid-template-columns:minmax(0,1fr)}.wx{justify-self:start}body[data-v=c] .mast{grid-template-columns:auto minmax(0,1fr)}body[data-v=c] .wx{grid-column:1/-1}.meta{align-items:flex-start}}
+/* C 프리미엄: 아이보리 지면·남색 먹·금색 가는 괘선·버건디 포인트, 세리프 제목과 넉넉한 여백. 어두운 화면은 한밤 남색과 금색 */
+body[data-v=c] .sheet{padding-top:22px;box-shadow:0 1px 0 var(--rule),0 30px 60px -40px color-mix(in srgb,var(--ink) 40%,transparent)}
+body[data-v=c] .top{border-bottom:1px solid var(--rule);letter-spacing:.03em;padding-bottom:10px}
+body[data-v=c] .mast{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:0;padding:26px 0 18px}
+body[data-v=c] .name{display:contents}
+body[data-v=c] .name h1{order:1;font:600 13px/1 "Cormorant Garamond",serif;letter-spacing:.42em;text-transform:uppercase;font-variant-numeric:lining-nums;color:var(--goldt);padding-left:.42em}
+body[data-v=c] .vname{order:2;display:block;margin:12px 0 10px;font:700 clamp(40px,9vw,68px)/1.05 var(--head);letter-spacing:.08em;padding-left:.08em}
+body[data-v=c] .name p{order:3;margin:0;font:500 clamp(14px,2.2vw,16px)/1.5 var(--head);color:var(--soft)}
+body[data-v=c] .wx{order:4;justify-self:center;--red:var(--gold);margin-top:18px;border:0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);padding:8px 18px}
+body[data-v=c] .wx b{font:700 21px/1 var(--head)}
+body[data-v=c] .dbl{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);height:5px;margin:0}
+body[data-v=c] .meta{border-bottom:1px solid var(--rule);padding:12px 0}
+body[data-v=c] .tools button{border:1px solid color-mix(in srgb,var(--ink) 45%,transparent);letter-spacing:.02em}
+body[data-v=c] .tools button:hover{background:var(--ink);color:var(--paper)}
+body[data-v=c] .bar{border-bottom:1px solid var(--rule);padding:8px 0}
+body[data-v=c] .links button{font-weight:600;font-size:14.5px;color:var(--soft);letter-spacing:.02em}
+body[data-v=c] .links button:hover,body[data-v=c] .links button:focus-visible{background:transparent;color:var(--ink);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:6px}
+body[data-v=c] .count{color:var(--goldt);border-left-color:var(--rule);font-weight:600}
+body[data-v=c] .lead{padding:34px 0 30px;border-bottom:1px solid var(--rule)}
+body[data-v=c] .kicker{background:transparent;color:var(--goldt);padding:0;font-size:13px;letter-spacing:.1em;display:flex;align-items:center;gap:12px;margin-bottom:16px}
+body[data-v=c] .kicker::before{content:"";width:32px;height:1px;background:var(--gold)}
+body[data-v=c] .lead h2{font:700 clamp(30px,5.6vw,50px)/1.3 var(--head);letter-spacing:-.015em;margin-bottom:16px}
+body[data-v=c] .lead .sum{font-size:18.5px;line-height:1.75;max-width:62ch}
+body[data-v=c] .why{background:transparent;border-left:1px solid var(--gold);padding:2px 0 2px 18px;margin:18px 0 20px}
+body[data-v=c] .why b{color:var(--red);display:block;font:700 15px/1.6 var(--head)}
+body[data-v=c] .more{color:var(--red);font-weight:600;letter-spacing:.02em;border-bottom:1px solid currentColor;padding-bottom:2px}
+@media(min-width:880px){body[data-v=c] .cols{gap:0 56px}body[data-v=c] .cols>section:nth-child(odd){padding-right:28px;margin-right:-28px}body[data-v=c] .cols>section:last-child:nth-child(odd){grid-column:1/-1;border-right:0;padding-right:0;margin-right:0}body[data-v=c] .cols>section:last-child:nth-child(odd) ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0 40px}body[data-v=c] .cols>section:last-child:nth-child(odd) li.item{border-top:0}}
+body[data-v=c] section{padding:28px 0 12px}
+body[data-v=c] section h3{font:700 21px/1.3 var(--head);align-items:center;gap:6px 12px;margin-bottom:6px}
+body[data-v=c] section h3::after{content:"";flex:1 1 40px;height:1px;background:var(--gold);opacity:.7}
+body[data-v=c] section h3 small{font-size:13px;letter-spacing:.02em}
+body[data-v=c] li.item{grid-template-columns:2.4em minmax(0,1fr);padding:15px 0;border-top:1px solid var(--rule)}
+body[data-v=c] li.item:first-child{border-top:0}
+body[data-v=c] .no{font:italic 600 28px/1 "Cormorant Garamond",serif;color:color-mix(in srgb,var(--gold) 45%,transparent);transition:color .5s}
+body[data-v=c] .read .no{color:var(--gold)}
+body[data-v=c] .item h4,body[data-v=c] .good h4{font:700 17.5px/1.45 var(--head);letter-spacing:-.01em;margin-bottom:4px}
+body[data-v=c] .item .go,body[data-v=c] .good .go{color:var(--goldt);font-weight:600}
+body[data-v=c] .good{background:transparent;border:0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);padding:24px 4px;margin-top:30px;text-align:center}
+body[data-v=c] .good .lab,body[data-v=c] .word .lab{font-size:13px;letter-spacing:.1em;color:var(--goldt);margin-bottom:10px}
+body[data-v=c] .word{background:var(--deep);color:#efe7d6;border:0;outline:1px solid color-mix(in srgb,#d4b06a 70%,transparent);outline-offset:-9px;padding:32px 30px;margin-top:22px;text-align:center;justify-items:center}
+body[data-v=c] .word .lab{color:#d4b06a}
+body[data-v=c] .word h3{font:700 30px/1.25 var(--head);color:#e2c27f;letter-spacing:.02em}
+body[data-v=c] .word p{max-width:46ch;color:rgba(239,231,214,.86)}
+body[data-v=c] .done{font:700 17px/1 var(--head);letter-spacing:.01em;border:1px solid var(--ink);padding:0 30px;min-height:52px}
+body[data-v=c] .stamp{width:132px;height:132px;transform:none;border:1px solid var(--gold);box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 5px var(--gold);color:var(--goldt);font:700 25px/1.25 var(--head);letter-spacing:.06em}
+body[data-v=c] .stamp small{letter-spacing:.06em;color:var(--soft)}
+body[data-v=c] .end.on .stamp{animation:seal .6s ease-out}
+@keyframes seal{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){body[data-v=c] .end.on .stamp{animation:none}body[data-v=c] .no{transition:none}}
+body[data-v=c] .nav{border-top:1px solid var(--ink);margin-top:26px}
+body[data-v=c] .nav button{border-color:color-mix(in srgb,var(--ink) 40%,transparent);font-weight:600;letter-spacing:.02em}
+body[data-v=c] .arch a{border-color:var(--rule)}
+body[data-v=c] .apop .pop{border-top:2px solid var(--gold)}
+body[data-v=c] .apop h2{font:700 21px/1.35 var(--head)}
+body[data-v=c] .apop .go{background:var(--ink);color:var(--paper);font-weight:700;letter-spacing:.02em}
+body[data-v=c] .apop .x{border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+@media(max-width:600px){body[data-v=c] .mast{padding:20px 0 14px}body[data-v=c] .word{padding:28px 22px}body[data-v=c] .lead{padding:28px 0 24px}}
+@media(max-width:600px){body{font-size:16px}.lead .sum{font-size:17px}.mast{grid-template-columns:minmax(0,1fr)}.wx{justify-self:start}.meta{align-items:flex-start}}
 </style>
 </head>
 <body data-v="a">
 <div class="pick" role="group" aria-label="신문 모양과 글씨 크기"><span>신문 모양</span>
   <button type="button" data-v="a" aria-pressed="true">A 조간</button>
   <button type="button" data-v="b" aria-pressed="false">B 카드뉴스</button>
-  <button type="button" data-v="c" aria-pressed="false">C 옛날 신문</button>
+  <button type="button" data-v="c" aria-pressed="false">C 프리미엄</button>
   <span class="sep" aria-hidden="true"></span>
   <button type="button" id="bigBtn" aria-pressed="false">가 글씨 크게</button>
   <small id="pickNote" class="pnote" aria-live="polite" hidden></small>
@@ -245,6 +301,7 @@ body[data-v=c] .good{border:2px solid var(--rule);border-top-width:4px}
   </footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="apop" id="alarmPop" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="alarmTitle"><h2 id="alarmTitle">🔔 아침 8시 알림 받기</h2><div id="alarmBody"></div><div class="acts" id="alarmActs"></div></div></div>
 <script>
 {
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -403,7 +460,7 @@ if (ONESIGNAL_APP_ID) {
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const btn = $("pushBtn");
   btn.hidden = false;
-  const markOn = () => { btn.textContent = "🔔 알림 켜짐"; btn.setAttribute("aria-pressed", "true"); };
+  const markOn = () => { btn.textContent = "🔔 알림 켜짐"; btn.setAttribute("aria-pressed", "true"); window.__alarmOn?.(true); };
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   if (!inKakao && !(isIOS && !standalone)) {
     const s = document.createElement("script");
@@ -419,17 +476,49 @@ if (ONESIGNAL_APP_ID) {
       OneSignal.User.PushSubscription.addEventListener("change", e => { if (e.current.optedIn) { markOn(); toast("내일 아침 8시에 알려 드릴게요 ☕"); } });
     });
   }
-  btn.addEventListener("click", () => {
-    if (inKakao) { toast("카카오톡 안에서는 알림을 켤 수 없어요. 오른쪽 아래 ⋮ → '다른 브라우저로 열기' 후 눌러 주세요"); return; }
-    if (isIOS && !standalone) { toast("아이폰은 사파리 공유 버튼 → '홈 화면에 추가' 후, 홈 화면의 오분뉴스 아이콘으로 열어 눌러 주세요"); return; }
-    if (!("Notification" in window)) { toast("이 브라우저는 알림을 지원하지 않아요. 크롬이나 사파리로 열어 주세요"); return; }
-    if (Notification.permission === "denied") { toast("알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요"); return; }
-    OneSignalDeferred.push(async OneSignal => {
-      if (OneSignal.User.PushSubscription.optedIn) { toast("이미 알림이 켜져 있어요 ☕"); return; }
-      await OneSignal.Notifications.requestPermission();
-      if (OneSignal.Notifications.permission && !OneSignal.User.PushSubscription.optedIn) await OneSignal.User.PushSubscription.optIn();
+  let on = false;
+  const pop = $("alarmPop");
+  const closePop = () => { pop.hidden = true; if (location.hash === "#alarm") history.replaceState(null, "", location.pathname + location.search); };
+  const openPop = () => {
+    const here = location.href.split("#")[0];
+    const ext = "kakaotalk://web/openExternal?url=" + encodeURIComponent(here + "#alarm");
+    let body = "", acts = "";
+    if (inKakao) {
+      body = `<p>카카오톡 안에서는 알림을 켤 수 없어요. 아래 버튼을 눌러 휴대폰 기본 브라우저(크롬·사파리)에서 열어 주세요.</p><small>버튼이 안 되면 화면 오른쪽 아래 ⋮(또는 ···) → '다른 브라우저로 열기'</small>`;
+      acts = `<a class="go" href="${ext}">크롬·사파리로 열기</a>`;
+    } else if (isIOS && !standalone) {
+      body = `<p>아이폰은 홈 화면에 오분뉴스를 추가해야 알림을 받을 수 있어요.</p><ol><li>사파리 아래쪽 <b>공유 버튼(□↑)</b>을 눌러요</li><li><b>'홈 화면에 추가'</b>를 눌러요</li><li>홈 화면에 생긴 <b>오분뉴스 아이콘</b>으로 열어요</li><li><b>🔔 아침 알림 받기</b> → <b>허용</b></li></ol>`;
+    } else if (on) {
+      body = `<p>알림이 이미 켜져 있어요 ✓<br>매일 아침 8시에 오늘의 1면을 알려 드릴게요.</p>`;
+    } else if (!("Notification" in window)) {
+      body = `<p>이 브라우저는 알림을 지원하지 않아요. 크롬(안드로이드)이나 사파리(아이폰)로 열어 주세요.</p>`;
+    } else if (Notification.permission === "denied") {
+      body = `<p>이 사이트 알림이 꺼져 있어요.</p><ol><li>주소창 왼쪽 <b>설정 아이콘</b>(또는 ⋮ → 설정 → 사이트 설정)을 눌러요</li><li><b>알림</b>을 <b>허용</b>으로 바꿔요</li><li>이 화면을 새로 고쳐요</li></ol>`;
+    } else {
+      body = `<p>아래 버튼을 누르고 <b>'허용'</b>을 선택하면 매일 아침 8시에 오늘의 1면을 알려 드려요.</p><small>언제든 브라우저 설정에서 끌 수 있어요.</small>`;
+      acts = `<button type="button" class="go" id="alarmGo">🔔 알림 켜기</button>`;
+    }
+    $("alarmBody").innerHTML = body;
+    $("alarmActs").innerHTML = acts + `<button type="button" class="x" id="alarmClose">닫기</button>`;
+    pop.hidden = false;
+    $("alarmClose").addEventListener("click", closePop);
+    $("alarmGo")?.addEventListener("click", () => {
+      OneSignalDeferred.push(async OneSignal => {
+        if (OneSignal.User.PushSubscription.optedIn) { closePop(); toast("이미 알림이 켜져 있어요 ☕"); return; }
+        await OneSignal.Notifications.requestPermission();
+        if (OneSignal.Notifications.permission && !OneSignal.User.PushSubscription.optedIn) await OneSignal.User.PushSubscription.optIn();
+        closePop();
+        if (!OneSignal.Notifications.permission) toast("알림이 허용되지 않았어요. 다시 누르면 언제든 켤 수 있어요");
+      });
     });
-  });
+  };
+  pop.addEventListener("click", e => { if (e.target === pop) closePop(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) closePop(); });
+  btn.addEventListener("click", openPop);
+  const fromHash = () => { if (location.hash === "#alarm") openPop(); };
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+  window.__alarmOn = v => { on = v; };
 }
 
 (async () => {

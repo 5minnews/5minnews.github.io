@@ -117,11 +117,15 @@ li.item:first-child{border-top:0}
 footer{font-size:13px;color:var(--soft);margin-top:16px;display:grid;gap:4px}
 .apop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:0}
 .apop[hidden]{display:none}
+.apop [hidden]{display:none!important}
 .apop .pop{background:var(--paper);color:var(--ink);width:min(520px,100%);max-height:90vh;overflow:auto;padding:22px 20px 18px;border-top:4px solid var(--red);box-shadow:0 -8px 30px rgba(0,0,0,.25)}
 .apop h2{margin:0 0 10px;font-size:21px;font-weight:900}
 .apop p,.apop li{font-size:16px;line-height:1.6;margin:0 0 8px}
 .apop ol{margin:4px 0 12px;padding-left:22px;list-style:decimal}
 .apop ol li{list-style:decimal;display:list-item;padding:0;border:0}
+.apop .msg{white-space:pre-wrap;word-break:break-all;font-size:15px;line-height:1.6;background:color-mix(in srgb,var(--ink) 6%,transparent);border-left:3px solid var(--red);padding:12px 14px;margin:10px 0 4px}
+body[data-v=b] .apop .msg{border-left:0;border-radius:14px}
+body[data-v=c] .apop .msg{border-left-color:var(--gold)}
 .apop small{display:block;color:var(--soft);font-size:14px;margin-top:6px}
 .apop .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .apop .go{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;background:var(--red);color:#fff;border:0;font-size:17px;font-weight:800;text-decoration:none;cursor:pointer}
@@ -302,6 +306,7 @@ body[data-v=c] .apop .x{border-color:color-mix(in srgb,var(--ink) 40%,transparen
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="apop" id="alarmPop" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="alarmTitle"><h2 id="alarmTitle">🔔 아침 8시 알림 받기</h2><div id="alarmBody"></div><div class="acts" id="alarmActs"></div></div></div>
+<div class="apop" id="sharePop" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="shareTitle"><h2 id="shareTitle">💌 친구에게 오분뉴스 소개하기</h2><p>아래 소개 글을 카톡 친구나 단톡방에 보내 주세요. 친구가 링크를 누르면 바로 오분뉴스 채널을 추가할 수 있어요.</p><div class="msg" id="shareMsg"></div><div class="acts"><button type="button" class="go" id="shareGo" hidden>공유하기</button><button type="button" class="go" id="shareCopy">소개 글 복사</button><button type="button" class="x" id="shareClose">닫기</button></div></div></div>
 <script>
 {
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -439,17 +444,52 @@ $("prevBtn").addEventListener("click", () => { const i = dates.indexOf(cur); if 
 $("nextBtn").addEventListener("click", () => { const i = dates.indexOf(cur); if (i > 0) go(dates[i-1]); });
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (isDate(h) && h !== cur) go(h); else if (["a","b","c"].includes(h)) setLook(h); });
 
-$("shareBtn").addEventListener("click", async () => {
-  const base = location.href.split("#")[0];
-  const url = cur && cur !== dates[0] ? `${base}#${cur}` : base;
-  const head = document.querySelector(".lead h2")?.textContent || "";
-  const text = `오늘의 오분뉴스 ☕ ${head}`;
-  try {
-    if (navigator.share) { await navigator.share({title:"오분뉴스", text, url}); return; }
-  } catch (e) { if (e && e.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("링크를 복사했어요. 카톡에 붙여 넣어 보내세요"); }
-  catch (e) { toast("복사가 막혀 있어요. 주소창의 주소를 복사해 주세요"); }
-});
+/* 친구 초대: 버튼이나 주소 끝 #share(카톡 채널 하단 메뉴 '친구 초대')로 소개 안내창을 연다. */
+const CHANNEL_ADD = "https://pf.kakao.com/_ixhbxmX/friend";
+{
+  const pop = $("sharePop");
+  const shareText = () => {
+    const site = location.origin + location.pathname;
+    const head = (document.querySelector(".lead h2")?.textContent || "").trim();
+    return "아침마다 5분이면 끝나는 뉴스, 오분뉴스 ☕\n"
+      + "오늘 꼭 알아야 할 소식만 한 장에 모아서 매일 아침 8시에 보내 줘요.\n"
+      + (head ? `\n오늘의 1면: ${head}\n` : "")
+      + `\n📰 오늘 신문 보기\n${site}\n`
+      + `\n💬 카톡 채널 추가하고 매일 받기\n${CHANNEL_ADD}`;
+  };
+  const copy = async text => {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy"); ta.remove(); return ok;
+    } catch (e) { return false; }
+  };
+  const closeShare = () => { pop.hidden = true; if (location.hash === "#share") history.replaceState(null, "", location.pathname + location.search); };
+  const openShare = () => {
+    $("shareMsg").textContent = shareText();
+    if (!document.querySelector(".lead h2")) { let n = 0; const t = setInterval(() => { if (document.querySelector(".lead h2") || ++n > 30) { clearInterval(t); $("shareMsg").textContent = shareText(); } }, 200); }
+    $("shareGo").hidden = !navigator.share;
+    $("shareCopy").className = navigator.share ? "x" : "go";
+    pop.hidden = false;
+  };
+  $("shareGo").addEventListener("click", async () => {
+    try { await navigator.share({title: "오분뉴스", text: shareText()}); closeShare(); }
+    catch (e) { if (!e || e.name !== "AbortError") toast("공유 창을 열 수 없어요. '소개 글 복사'를 눌러 붙여 넣어 주세요"); }
+  });
+  $("shareCopy").addEventListener("click", async () => {
+    if (await copy(shareText())) { closeShare(); toast("소개 글을 복사했어요. 카톡 대화창에 붙여 넣어 보내 주세요"); }
+    else toast("복사가 막혀 있어요. 위 글을 길게 눌러 직접 복사해 주세요");
+  });
+  $("shareClose").addEventListener("click", closeShare);
+  pop.addEventListener("click", e => { if (e.target === pop) closeShare(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) closeShare(); });
+  $("shareBtn").addEventListener("click", openShare);
+  const fromHash = () => { if (location.hash === "#share") openShare(); };
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+}
 
 /* 아침 8시 알림(웹 푸시, OneSignal). 앱 ID를 넣기 전에는 버튼이 보이지 않는다. */
 const ONESIGNAL_APP_ID = "923ed4fa-95e4-4125-95c1-ee077c765988";

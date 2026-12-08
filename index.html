@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="오분뉴스 — 5분이면 읽는 아침 신문">
 <meta property="og:description" content="바빠도, 관심 없어도 5분이면 세상 돌아가는 게 보입니다. 매일 아침 8시 발행.">
-<meta property="og:url" content="https://jdh0818.github.io/5min-news/">
+<meta property="og:url" content="https://5minnews.github.io/">
 <link rel="manifest" href="manifest.webmanifest">
 <script>/* 설치 가능 신호는 페이지 초반에 올 수 있어 미리 받아 둔다(앱으로 설치 버튼용) */window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;window.dispatchEvent(new Event("5min-installable"));});</script>
 <link rel="icon" href="icons/icon-192.png">
@@ -686,8 +686,8 @@ if (ONESIGNAL_APP_ID) {
     OneSignalDeferred.push(async OneSignal => {
       await OneSignal.init({
         appId: ONESIGNAL_APP_ID,
-        serviceWorkerPath: "5min-news/push/onesignal/OneSignalSDKWorker.js",
-        serviceWorkerParam: { scope: "/5min-news/push/onesignal/" }
+        serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/push/onesignal/" }
       });
       if (OneSignal.User.PushSubscription.optedIn) markOn();
       OneSignal.User.PushSubscription.addEventListener("change", e => { if (e.current.optedIn) { markOn(); toast("내일 아침 8시에 알려 드릴게요 ☕"); track("alarm-on", "알림 켜짐(구독)"); if (window.__install?.can()) setTimeout(() => toast("원하면 위쪽 '📲 앱으로 설치'로 홈 화면에 오분뉴스를 둘 수 있어요"), 3500); } else if (e.previous && e.previous.optedIn) markOff(); });

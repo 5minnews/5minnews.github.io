@@ -1,0 +1,133 @@
+name: 인스타 릴스 게시
+
+# 언제 도나(카드뉴스 insta.yml 과 같은 승인 파일로, 따로 돈다 — 릴스가 실패해도 카드는 올라간다)
+# - 아침 교열 점검이 '틀림 0개'일 때 sns/approved/날짜.txt 를 올리면 자동으로 돈다(틀린 신문은 올리지 않음).
+# - 수동 실행(Run workflow): 기본은 '시험'(영상만 만들고 게시 안 함). 끝나면 실행 화면 아래 reel-날짜 를 내려받아 확인.
+# - 영상은 저장소에 넣지 않는다(용량). 메타 서버로 바로 올리고, 실제 게시한 영상은 릴리스(reel-날짜)에 7일 보관 → 맥북이 내려받는다.
+#   시험 실행 영상은 Actions 실행 화면에 7일만 남는다.
+# - 비용: 구글 AI 스튜디오(선불) 대본 바꾸기 1번 + 목소리 1번 — 하루 몇십 원. 시험 실행도 같은 비용.
+on:
+  push:
+    branches: [main]
+    paths: ["sns/approved/*.txt"]
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "신문 날짜(YYYY-MM-DD, 비우면 오늘)"
+        required: false
+        default: ""
+      dry_run:
+        description: "시험만 하기(영상 만들고 게시는 안 함)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 날짜 정하기
+        id: d
+        run: |
+          DAY="${{ inputs.day }}"
+          [ -z "$DAY" ] && DAY=$(TZ=Asia/Seoul date +%F)
+          echo "day=$DAY" >> "$GITHUB_OUTPUT"
+          test -f "editions/$DAY.json" || { echo "editions/$DAY.json 이 없어요"; exit 1; }
+          if [ "${{ github.event_name }}" = "push" ] && [ ! -f "sns/approved/$DAY.txt" ]; then
+            echo "오늘 승인 파일이 없어요(다른 날짜 승인 파일만 바뀜) — 아무것도 하지 않음"
+            echo "go=0" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ] && [ -f "sns/$DAY/reel_posted.txt" ]; then
+            echo "오늘 릴스는 이미 올렸어요 — 아무것도 하지 않음"
+            echo "go=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 신문 검사
+        if: steps.d.outputs.go == '1'
+        run: python3 tools/check.py
+
+      - name: 글꼴·도구 준비
+        if: steps.d.outputs.go == '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-color-emoji ffmpeg >/dev/null
+          pip install -q pillow
+          google-chrome --version
+
+      - name: 릴스 영상 만들기
+        if: steps.d.outputs.go == '1'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REEL_OUT: ${{ runner.temp }}/reel
+        run: python3 tools/reel/reel.py "editions/${{ steps.d.outputs.day }}.json"
+
+      - name: 확인용 영상 남기기(7일)
+        if: always() && steps.d.outputs.go == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ steps.d.outputs.day }}
+          path: |
+            ${{ runner.temp }}/reel/reel.mp4
+            ${{ runner.temp }}/reel/script.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: 영상 7일 보관(릴리스 첨부 — 맥북이 매일 내려받아 1주일 보관)
+        if: ${{ steps.d.outputs.go == '1' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DAY="${{ steps.d.outputs.day }}"
+          TAG="reel-$DAY"
+          F="$RUNNER_TEMP/reel_$DAY.mp4"
+          cp "$RUNNER_TEMP/reel/reel.mp4" "$F"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$F" --clobber
+          else
+            gh release create "$TAG" "$F" --title "릴스 $DAY" --notes "오분뉴스 인스타 릴스 영상. 7일 뒤 자동으로 지워집니다." --prerelease --latest=false
+          fi
+          CUT=$(date -d "$DAY -7 days" +%F)
+          for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do
+            case "$t" in
+              reel-20*) if [[ "${t#reel-}" < "$CUT" ]]; then gh release delete "$t" --yes --cleanup-tag; fi ;;
+            esac
+          done
+
+      - name: 시험 결과(게시 글)
+        if: steps.d.outputs.go == '1' && github.event_name == 'workflow_dispatch' && inputs.dry_run
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python3 tools/insta_post.py "${{ steps.d.outputs.day }}" --reel "${{ runner.temp }}/reel/reel.mp4" --dry-run
+
+      - name: 인스타에 릴스 게시
+        if: ${{ steps.d.outputs.go == '1' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python3 tools/insta_post.py "${{ steps.d.outputs.day }}" --reel "${{ runner.temp }}/reel/reel.mp4"
+
+      - name: 게시 기록 남기기(같은 날 두 번 안 올리게)
+        if: ${{ steps.d.outputs.go == '1' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          DAY="${{ steps.d.outputs.day }}"
+          [ -f "sns/$DAY/reel_posted.txt" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "sns/$DAY/reel_posted.txt"
+          git commit -qm "인스타 릴스 기록 $DAY" || exit 0
+          for i in 1 2 3; do
+            git push -q origin main && exit 0
+            git pull -q --rebase origin main
+          done
+          exit 1

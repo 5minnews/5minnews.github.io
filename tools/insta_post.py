@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""오분뉴스 인스타그램 카드뉴스(캐러셀) 자동 게시.
+사용: python3 tools/insta_post.py 2026-12-10            # 실제 게시
+      python3 tools/insta_post.py 2026-12-10 --dry-run  # 게시 없이 글·이미지 주소만 확인
+필요한 비밀값(GitHub Secrets, 사용자가 직접 넣음): IG_USER_ID, IG_ACCESS_TOKEN
+- 메타 '통합 로그인(Unified login)' + 시스템 사용자 토큰(만료 없음)이면 graph.facebook.com,
+  예전 'Instagram 로그인' 토큰이면 graph.instagram.com 을 쓴다. 어느 쪽인지 시작할 때 자동으로 알아낸다(IG_API_BASE로 고정 가능).
+- 이미지는 사이트에 올라간 JPEG 주소(https://5minnews.github.io/sns/날짜/card_01.jpg …)로 넘긴다(API 규칙: 공개 주소의 JPEG).
+- 토큰은 화면·로그에 절대 찍지 않는다. 요청 본문/헤더로만 보낸다.
+"""
+import json, os, sys, time, urllib.error, urllib.parse, urllib.request
+from datetime import date
+from pathlib import Path
+
+SITE = "https://5minnews.github.io/"
+VER = (os.environ.get("IG_API_VERSION", "").strip("/") + "/") if os.environ.get("IG_API_VERSION") else ""
+HOSTS = [os.environ["IG_API_BASE"].rstrip("/") + "/"] if os.environ.get("IG_API_BASE") else \
+        ["https://graph.facebook.com/", "https://graph.instagram.com/"]
+API = HOSTS[0] + VER
+ROOT = Path(__file__).resolve().parent.parent
+WD = "월화수목금토일"
+TAGS = "#오분뉴스 #아침뉴스 #뉴스요약 #오늘의뉴스 #5분뉴스"
+
+
+def caption(ed):
+    d = date.fromisoformat(ed["date"])
+    lines = [f"☕ {d.month}월 {d.day}일 {WD[d.weekday()]}요일 오분뉴스", "",
+             f"📰 오늘의 1면 — {ed['lead']['t']}", ""]
+    icon = {"world": "🌍", "korea": "🇰🇷", "faith": "✝️", "money": "💰", "hot": "🔥"}
+    for s in ed["sections"]:
+        lines.append(f"{icon.get(s['id'], '•')} {s['name']} — {s['items'][0]['t']}")
+    if ed.get("good"):
+        lines += ["", f"🌱 좋은 소식 — {ed['good']['t']}"]
+    lines += ["", "옆으로 넘기면 오늘 신문 전체를 5분 만에 읽을 수 있어요.",
+              "원문 기사 링크와 매일 아침 7시 알림은 프로필 링크(5minnews.github.io)에서!", "", TAGS]
+    text = "\n".join(lines)
+    return text[:2100]  # 인스타 글자 한도(2,200자) 안
+
+
+def pick_api(uid, token):
+    """토큰이 통하는 주소를 고른다(계정 조회가 되는 쪽)."""
+    global API
+    for h in HOSTS:
+        req = urllib.request.Request(h + VER + uid + "?fields=id,username", headers={"Authorization": f"Bearer {token}"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                name = json.loads(r.read()).get("username", "")
+            API = h + VER
+            print(f"인스타 계정 확인: @{name} ({h})")
+            return
+        except urllib.error.HTTPError:
+            continue
+    sys.exit("토큰이나 IG_USER_ID가 맞지 않아요(계정 조회 실패). GitHub Secrets 값을 확인해 주세요")
+
+
+def call(method, path, params, token):
+    data = urllib.parse.urlencode(params).encode() if method == "POST" else None
+    url = API + path + ("" if method == "POST" else "?" + urllib.parse.urlencode(params))
+    req = urllib.request.Request(url, data=data, method=method, headers={"Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        try:
+            msg = json.loads(body).get("error", {}).get("message", body)
+        except ValueError:
+            msg = body
+        sys.exit(f"인스타 API 오류({e.code}) {path}: {msg[:300]}")
+
+
+def wait_ready(cid, token, what):
+    for _ in range(30):
+        st = call("GET", cid, {"fields": "status_code"}, token).get("status_code")
+        if st == "FINISHED":
+            return
+        if st in ("ERROR", "EXPIRED"):
+            sys.exit(f"{what} 준비 실패: {st}")
+        time.sleep(4)
+    sys.exit(f"{what} 준비가 2분 안에 끝나지 않았어요")
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    day, dry = sys.argv[1], "--dry-run" in sys.argv
+    ed = json.loads((ROOT / "editions" / f"{day}.json").read_text(encoding="utf-8"))
+    imgs = sorted((ROOT / "sns" / day).glob("card_*.jpg"))
+    if not 2 <= len(imgs) <= 10:
+        sys.exit(f"카드 이미지가 {len(imgs)}장이에요(2~10장이어야 함): sns/{day}/")
+    urls = [f"{SITE}sns/{day}/{p.name}" for p in imgs]
+    cap = caption(ed)
+    if dry:
+        print("[시험] 게시 글:\n" + cap + "\n\n[시험] 이미지:\n" + "\n".join(urls))
+        uid, token = os.environ.get("IG_USER_ID", "").strip(), os.environ.get("IG_ACCESS_TOKEN", "").strip()
+        if uid and token:
+            pick_api(uid, token)  # 게시 없이 계정 조회만 해서 토큰이 통하는지 확인
+        else:
+            print("[시험] Secrets가 없어 토큰 확인은 건너뜀")
+        return
+    if (ROOT / "sns" / day / "posted.txt").exists():
+        print(f"{day} 카드뉴스는 이미 올렸어요(posted.txt). 건너뜀.")
+        return
+    uid, token = os.environ.get("IG_USER_ID", "").strip(), os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if not uid or not token:
+        sys.exit("GitHub Secrets에 IG_USER_ID, IG_ACCESS_TOKEN을 넣어 주세요")
+    pick_api(uid, token)
+    # 사이트에 이미지가 실제로 열리는지 먼저 확인(Pages 배포가 늦을 수 있음)
+    for u in urls:
+        for _ in range(40):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(u, method="HEAD"), timeout=20) as r:
+                    if r.status == 200 and "jpeg" in r.headers.get("Content-Type", ""):
+                        break
+            except urllib.error.URLError:
+                pass
+            time.sleep(15)
+        else:
+            sys.exit(f"사이트에서 이미지가 열리지 않아요(10분 기다림): {u}")
+    children = []
+    for i, u in enumerate(urls, 1):
+        cid = call("POST", f"{uid}/media", {"image_url": u, "is_carousel_item": "true"}, token)["id"]
+        wait_ready(cid, token, f"{i}번 카드")
+        children.append(cid)
+    car = call("POST", f"{uid}/media", {"media_type": "CAROUSEL", "children": ",".join(children), "caption": cap}, token)["id"]
+    wait_ready(car, token, "카드뉴스 묶음")
+    mid = call("POST", f"{uid}/media_publish", {"creation_id": car}, token)["id"]
+    link = call("GET", mid, {"fields": "permalink"}, token).get("permalink", "")
+    (ROOT / "sns" / day / "posted.txt").write_text(f"{mid}\n{link}\n", encoding="utf-8")
+    print(f"게시 완료: {link or mid}")
+
+
+if __name__ == "__main__":
+    main()

@@ -62,7 +62,9 @@ def make(plan_path):
            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "8M", "-bufsize", "16M",
            "-profile:v", "high", "-pix_fmt", "yuv420p", "-g", str(FPS * 2), "-r", str(FPS),
            "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
-           "-shortest", "-movflags", "+faststart", out]
+           "-shortest", "-movflags", "+faststart",
+           "-use_editlist", "0",  # 인스타 릴스 규격: 편집 목록(edit list) 없이 (2026-12-10 업로드 거부 뒤 추가)
+           out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     frames = 0
     prev_last = None

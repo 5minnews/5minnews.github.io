@@ -1,0 +1,110 @@
+name: 인스타 카드뉴스 게시
+
+# 언제 도나
+# - 아침 교열 점검이 '틀림 0개'일 때 sns/approved/날짜.txt 를 올리면 자동으로 돈다(안전장치: 틀린 신문은 올리지 않음).
+# - 수동 실행(Run workflow): 기본은 '시험'(카드만 만들고 게시 안 함). 시험을 끄면 그 날짜를 실제로 올린다.
+on:
+  push:
+    branches: [main]
+    paths: ["sns/approved/*.txt"]
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "신문 날짜(YYYY-MM-DD, 비우면 오늘)"
+        required: false
+        default: ""
+      dry_run:
+        description: "시험만 하기(카드 만들고 게시는 안 함)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: insta
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 날짜 정하기
+        id: d
+        run: |
+          DAY="${{ inputs.day }}"
+          [ -z "$DAY" ] && DAY=$(TZ=Asia/Seoul date +%F)
+          echo "day=$DAY" >> "$GITHUB_OUTPUT"
+          test -f "editions/$DAY.json" || { echo "editions/$DAY.json 이 없어요"; exit 1; }
+          if [ "${{ github.event_name }}" = "push" ] && [ ! -f "sns/approved/$DAY.txt" ]; then
+            echo "오늘 승인 파일이 없어요(다른 날짜 승인 파일만 바뀜) — 아무것도 하지 않음"
+            echo "go=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 신문 검사
+        if: steps.d.outputs.go == '1'
+        run: python3 tools/check.py
+
+      - name: 글꼴·도구 준비
+        if: steps.d.outputs.go == '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-color-emoji >/dev/null
+          pip install -q pillow
+
+      - name: 카드 만들기
+        if: steps.d.outputs.go == '1'
+        run: python3 tools/sns_cards.py "editions/${{ steps.d.outputs.day }}.json" "sns/${{ steps.d.outputs.day }}"
+
+      - name: 시험 결과(카드·글)
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: python3 tools/insta_post.py "${{ steps.d.outputs.day }}" --dry-run
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+
+      - name: 시험 카드 내려받기용
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: cards-${{ steps.d.outputs.day }}
+          path: sns/${{ steps.d.outputs.day }}/*.jpg
+
+      - name: 카드 올리기(사이트) + 7일 지난 카드 지우기
+        if: ${{ steps.d.outputs.go == '1' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          DAY="${{ steps.d.outputs.day }}"
+          CUT=$(date -d "$DAY -7 days" +%F)
+          for d in sns/20*; do
+            [ -d "$d" ] || continue
+            if [[ "$(basename "$d")" < "$CUT" ]]; then git rm -rq "$d"; fi
+          done
+          for f in sns/approved/20*.txt; do
+            [ -f "$f" ] || continue
+            if [[ "$(basename "$f" .txt)" < "$CUT" ]]; then git rm -q "$f"; fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "sns/$DAY"
+          git commit -qm "인스타 카드 $DAY" || true
+          git push -q origin main || { git pull -q --rebase origin main && git push -q origin main; }
+
+      - name: 인스타에 게시
+        if: ${{ steps.d.outputs.go == '1' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python3 tools/insta_post.py "${{ steps.d.outputs.day }}"
+
+      - name: 게시 기록 남기기(같은 날 두 번 안 올리게)
+        if: ${{ steps.d.outputs.go == '1' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          DAY="${{ steps.d.outputs.day }}"
+          git add "sns/$DAY/posted.txt" 2>/dev/null || exit 0
+          git commit -qm "인스타 게시 기록 $DAY" || exit 0
+          git push -q origin main || { git pull -q --rebase origin main && git push -q origin main; }

@@ -122,6 +122,25 @@ else if (S.kind === "heads") h = `<div class="p"><div class="sec"><h3>코너별 
 else if (S.kind === "out" && S.sub) h = `<div class="p out"><img src="emblem.png" alt=""><h2>매일 아침 7시,<br>알림으로 받아 보세요</h2><p>원문 기사 링크 · 지난 신문 · 아침 알림은<br>프로필 링크의 사이트에서</p><div class="url">프로필 링크 → 5minnews.github.io</div><p class="kk">카카오톡 채널 ‘오분뉴스’에서도 받아 볼 수 있어요</p></div>`;
 else if (S.kind === "out") h = `<div class="p out"><img src="emblem.png" alt=""><h2>매일 아침 7시,<br>5분 신문</h2><p>전체 기사와 원문 링크는<br>프로필 링크에서 볼 수 있어요</p><div class="url">5minnews.github.io</div><p class="kk">카카오톡 채널 ‘오분뉴스’</p></div>`;
 document.getElementById("root").innerHTML = `<div class="f ${mode}" style="--h:${mode === "short" ? 1920 : 1350}px">${h}<span class="pg">${n + 1} / ${D[mode].length}</span></div>`;
+// 글이 길면 틀(안쪽 테두리·쪽 번호)을 넘지 않게 글씨를 조금씩 줄인다(2026-12-10: 8번 카드 '한 단어' 상자가 테두리·쪽 번호를 덮음).
+// 기준선 = 종이(.p)의 아래 여백이 시작되는 곳. 70%까지 줄여도 넘치면 data-over 로 표시(sns_cards.py 가 경고).
+function fit() {
+  const p = document.querySelector(".p");
+  if (!p) return;
+  const cs = getComputedStyle(p);
+  const limit = p.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth);
+  const els = [...p.querySelectorAll("*")];
+  const over = () => els.some(x => x.getBoundingClientRect().bottom > limit + 1);
+  const base = els.map(x => parseFloat(getComputedStyle(x).fontSize));
+  let k = 1;
+  while (over() && k > 0.7) {
+    k -= 0.03;
+    els.forEach((x, i) => { x.style.fontSize = (base[i] * k).toFixed(1) + "px"; });
+  }
+  document.body.dataset.fit = k.toFixed(2);
+  if (over()) document.body.dataset.over = "1";
+}
+document.fonts.ready.then(fit);
 </script>
 </body>
 </html>

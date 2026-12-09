@@ -79,6 +79,7 @@ jobs:
           path: |
             ${{ runner.temp }}/reel/reel.mp4
             ${{ runner.temp }}/reel/script.txt
+            ${{ runner.temp }}/reel/voice_*.wav
           retention-days: 7
           if-no-files-found: ignore
 

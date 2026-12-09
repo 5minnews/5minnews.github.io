@@ -5,7 +5,7 @@
 - 크롬 위치: 환경변수 CHROME, 없으면 google-chrome / chromium / 맥 크롬 순서로 찾는다.
 - 인스타 API는 JPEG만 받으므로 Pillow로 JPEG로 바꾼다(pip install pillow).
 """
-import json, os, shutil, subprocess, sys, tempfile
+import json, os, re, shutil, subprocess, sys, tempfile
 from datetime import date
 from pathlib import Path
 
@@ -72,7 +72,16 @@ def main():
                 if len(set(im.resize((54, 68)).getdata())) < 8:  # 빈 화면(스크립트 오류) 막기
                     sys.exit(f"{n + 1}번 카드가 비어 있어요(화면 틀 오류)")
                 im.save(dst, "JPEG", quality=90, optimize=True, progressive=True)
-            print(dst)
+            # 글이 길어 글씨를 줄였는지·그래도 넘치는지(cards.html 의 fit, 2026-12-10 추가)
+            dom = subprocess.run([exe, "--headless=new", "--no-sandbox", "--disable-gpu", "--window-size=1080,1350",
+                                  "--force-device-scale-factor=1", "--virtual-time-budget=8000",
+                                  "--allow-file-access-from-files", "--dump-dom", url],
+                                 capture_output=True, text=True, timeout=120).stdout
+            k = re.search(r'data-fit="([\d.]+)"', dom)
+            note = f" (글씨 {float(k.group(1)) * 100:.0f}%)" if k and float(k.group(1)) < 1 else ""
+            if 'data-over="1"' in dom:
+                print(f"::warning::{n + 1}번 카드: 글씨를 70%까지 줄여도 틀을 넘어요 — 글을 줄여 주세요")
+            print(f"{dst}{note}")
 
 
 if __name__ == "__main__":

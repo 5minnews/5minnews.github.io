@@ -4,7 +4,7 @@
 - 화면: reel.html 을 크롬 헤드리스로 단계마다 찍는다(읽는 문장까지 보이는 자막 방식).
 - 음성: GEMINI_API_KEY 가 있으면 구글 AI 스튜디오 음성(gemini_tts.py, 기본 목소리 Charon), 없으면 임시로 맥 'say' 유나.
 - 말투: 화면 글은 구어체(~해요), 읽는 대본은 아나운서 말투(~입니다)로 announcer.py 가 바꾼다. 대본은 out/script.txt.
-  대본 전체를 하루 한 번만 읽히고(무료 등급 음성은 하루 10번), 문장 경계는 글자 수 비율로 짐작한 뒤 실제 쉼에 맞춰 자른다.
+  장면마다 따로 읽힌다(선불 요금, 2026-12-10부터 — 장면 경계가 정확). 장면 안 문장 경계는 글자 수 비율로 짐작한 뒤 실제 쉼에 맞춰 자른다.
 - 배경음악: bgm.py 로 직접 만든 곡을 작게 깐다.
 - 영상: ffmpeg 와 Pillow 가 있으면 video.py(GitHub Actions·리눅스), 없으면 video.swift(이 Mac).
 - 음악 변환: ffmpeg 가 있으면 ffmpeg, 없으면 맥 afconvert.
@@ -106,8 +106,8 @@ def read_pcm(path):
 
 
 def tts(text, path):
-    """대본 전체를 한 번에 읽힌다(무료 등급 음성은 하루 10번뿐이라 하루 1번만 부르기).
-    같은 대본·목소리·말투면 저장해 둔 음성을 다시 쓴다(out/tts_cache/)."""
+    """글을 구글 AI 스튜디오 음성으로 읽힌다(2026-12-10부터 장면마다 한 번씩, 하루 7번쯤 — 선불 요금이라 횟수 한도 걱정 적음).
+    같은 글·목소리·말투면 저장해 둔 음성을 다시 쓴다(out/tts_cache/)."""
     sys.path.insert(0, str(HERE))
     import gemini_tts
     h = hashlib.sha1("|".join([gemini_tts.MODEL, gemini_tts.VOICE, gemini_tts.STYLE, text]).encode()).hexdigest()[:16]
@@ -138,9 +138,11 @@ def trim(a, th=300):  # 앞뒤 무음 자르기
 
 
 def speak_len(s):
-    """읽는 데 걸리는 상대 길이: 한글 1, 영문·숫자 1.5, 문장 끝 쉼 3, 쉼표 1.2(실제 Charon 음성으로 맞춤)."""
-    n = len(re.findall(r"[가-힣]", s)) + 1.5 * len(re.findall(r"[A-Za-z0-9]", s))
-    return n + 3 * len(re.findall(r"[.!?…]", s)) + 1.2 * s.count(",") + 1
+    """읽는 데 걸리는 상대 길이: 한글 1, 영문 1.5, 숫자 1.7(761 → 칠백육십일), %는 '퍼센트' 3, ~는 '에서' 2,
+    문장 끝 쉼 3(0.25 같은 소수점은 빼고), 쉼표 1.2(실제 Charon 음성으로 맞춤, 숫자·기호는 2026-12-10 보완)."""
+    n = len(re.findall(r"[가-힣]", s)) + 1.5 * len(re.findall(r"[A-Za-z]", s)) + 1.7 * len(re.findall(r"[0-9]", s))
+    n += 3 * s.count("%") + 2 * s.count("~")
+    return n + 3 * len(re.findall(r"[.!?…](?=\s|$)", s)) + 1.2 * s.count(",") + 1
 
 
 def squeeze(a, max_sil=0.35, th=300):
@@ -202,40 +204,41 @@ def _dp(est, P, bonus):
 
 
 def align(a, says, big):
-    """문장(부분) 경계 샘플 위치 목록. 두 단계로 맞춘다.
-    1) 장면 경계: 전체 글자 비율로 짐작 → 긴 쉼(장면 사이 1초 쉬라고 지시함)에 짝짓기.
-    2) 장면 안 문장 경계: 그 장면 안에서만 글자 비율로 짐작 → 문장 끝 쉼에 짝짓기(짐작 오차가 작아짐)."""
-    w = [speak_len(s) for s in says]
+    """부분(화면 한 장) 경계 샘플 위치 목록.
+    부분 안의 문장 끝('핫이슈.' 같은 머리말, '…있습니다. 내일…' 같은 두 문장)까지 모두 '문장 끝'으로 보고,
+    문장 끝 전부를 실제 쉼에 순서대로 하나씩 짝짓는다(_dp). 문장 끝마다 제 쉼을 가져가니 한 문장씩 밀리지 않는다.
+    (2026-12-10: 장면 경계만 따로 맞추던 방식이 핫이슈 제목 뒤 쉼을 장면 끝으로 잘못 골라, 요약을 읽는 중에 끝 화면이 나옴)
+    짐작 위치는 글자 비율, 장면이 바뀌는 문장 끝(줄바꿈 — 1초쯤 쉬라고 지시)에는 긴 쉼 보너스를 더 준다."""
+    units = []   # (부분 번호, 글)
+    for i, s in enumerate(says):
+        for u in sents(s) or [s]:
+            units.append((i, u))
+    w = [speak_len(u) for _, u in units]
     acc = [0]
     for x in w:
         acc.append(acc[-1] + x)
     tot = acc[-1]
+    ends = list(range(len(units) - 1))                          # 마지막 문장 끝은 소리 끝
+    part_end = [units[j + 1][0] != units[j][0] for j in ends]   # 이 문장 끝이 부분 경계인가
+    bonus = [3.0 if part_end[j] and big[units[j][0]] else (1.6 if part_end[j] else 1.2) for j in ends]
+    est = [len(a) * acc[j + 1] / tot for j in ends]
     P = pauses(a)
-    cuts = [None] * (len(says) - 1)
-    bi = [i for i, b in enumerate(big) if b]
-    if len(P) >= len(bi) and bi:
-        pick = _dp([len(a) * acc[i + 1] / tot for i in bi], P, [3.0] * len(bi))
-        for i, j in zip(bi, pick):
-            cuts[i] = P[j][0]
-    # 장면 단위로 나눠 안쪽 경계 맞추기
-    edges = [-1] + bi + [len(says) - 1]
-    for g in range(len(edges) - 1):
-        lo_i, hi_i = edges[g] + 1, edges[g + 1]          # 이 장면의 부분 번호 범위 [lo_i, hi_i]
-        inner = list(range(lo_i, hi_i))                   # 이 장면 안 경계 번호
-        if not inner:
-            continue
-        s0 = 0 if edges[g] < 0 else (cuts[edges[g]] or len(a) * acc[lo_i] / tot)
-        s1 = len(a) if hi_i >= len(says) - 1 else (cuts[hi_i] or len(a) * acc[hi_i + 1] / tot)
-        sw = acc[hi_i + 1] - acc[lo_i]
-        est = [s0 + (s1 - s0) * (acc[i + 1] - acc[lo_i]) / sw for i in inner]
-        Pin = [p for p in P if s0 + 0.3 * RATE < p[0] < s1 - 0.3 * RATE]
-        if len(Pin) >= len(inner):
-            for i, j in zip(inner, _dp(est, Pin, [1.6] * len(inner))):
-                cuts[i] = Pin[j][0]
-        else:
-            for i, e in zip(inner, est):
-                cuts[i] = int(e)
-    return [int(c if c is not None else len(a) * acc[i + 1] / tot) for i, c in enumerate(cuts)]
+    if len(P) >= len(ends) and ends:
+        pick = _dp(est, P, bonus)
+        pos = [P[k][0] for k in pick]
+    else:
+        print(f"::warning::릴스 음성: 쉼({len(P)}개)이 문장 끝({len(ends)}개)보다 적어 글자 비율로만 나눠요")
+        pos = [int(e) for e in est]
+    cuts = [pos[j] for j in ends if part_end[j]]
+    # 확인용: 부분마다 '실제 길이 ÷ 글자로 짐작한 길이'. 0.5 아래나 2 위면 경계가 밀렸을 수 있다.
+    bounds = [0] + cuts + [len(a)]
+    pw = [sum(w[k] for k, (i, _) in enumerate(units) if i == pi) for pi in range(len(says))]
+    rate = len(a) / tot
+    for pi in range(len(says)):
+        r = (bounds[pi + 1] - bounds[pi]) / max(1.0, pw[pi] * rate)
+        if not 0.5 <= r <= 2.0:
+            print(f"::warning::릴스 음성: {pi + 1}번째 문장 길이가 이상해요(짐작의 {r:.1f}배) — 화면과 목소리가 어긋났을 수 있어요: {says[pi][:30]}")
+    return cuts
 
 
 # ---------- 오프닝 음악(Lyria 곡) ----------
@@ -371,13 +374,25 @@ def main():
                                     encoding="utf-8")
     (HERE / "data.js").write_text("window.DATA = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8")
 
-    # 음성: 대본 전체를 한 번에 → 문장(부분)별로 자르기. 장면 사이는 줄을 바꿔 조금 더 쉬게 한다.
+    # 음성: 장면마다 따로 읽힌다(2026-12-10부터). 장면 경계는 짐작할 필요가 없어 화면과 목소리가 장면 단위로 어긋나지 않는다.
+    #   (전에는 대본 전체를 한 번에 읽혀 장면 경계를 쉼으로 짐작했는데, 12/10에 핫이슈 요약을 읽는 중에 끝 화면이 나왔다)
+    #   장면 안 제목·요약 경계만 그 장면 소리 안에서 쉼으로 맞춘다(align). 음성 값은 글자 길이로 매겨져 비용은 거의 같다.
     flat = [(n, k, clean(p["say"])) for n, s in enumerate(data["scenes"]) for k, p in enumerate(s["parts"])]
-    script = "\n".join(" ".join(t for n2, _, t in flat if n2 == n) for n in range(len(data["scenes"])))
-    whole = trim(tts(script, OUT / "voice_all.wav"))
-    big = [flat[i + 1][0] != flat[i][0] for i in range(len(flat) - 1)]
-    cuts = [0] + align(whole, [t for _, _, t in flat], big) + [len(whole)]
-    seg = [whole[cuts[i]:cuts[i + 1]] for i in range(len(flat))]
+    seg = []
+    clips = []
+    for n in range(len(data["scenes"])):
+        texts = [t for n2, _, t in flat if n2 == n]
+        clip = trim(tts(" ".join(texts), OUT / f"voice_{n + 1:02d}.wav"))
+        clips.append(clip)
+        cuts = [0] + (align(clip, texts, [False] * (len(texts) - 1)) if len(texts) > 1 else []) + [len(clip)]
+        seg += [clip[cuts[i]:cuts[i + 1]] for i in range(len(texts))]
+    # 따로 읽혀 장면마다 목소리 크기가 조금 다를 수 있어, 말소리 크기를 가운데 값에 맞춘다(0.7~1.4배 안에서)
+    lv = [(sum(x * x for x in c[::5] if abs(x) > 300) / max(1, sum(1 for x in c[::5] if abs(x) > 300))) ** 0.5 for c in clips]
+    mid = sorted(lv)[len(lv) // 2]
+    gain = [max(0.7, min(1.4, mid / max(1.0, v))) for v in lv]
+    seg = [array.array("h", (max(-32767, min(32767, int(x * gain[flat[i][0]]))) for x in sg)) if abs(gain[flat[i][0]] - 1) > 0.03 else sg
+           for i, sg in enumerate(seg)]
+    print("장면별 목소리 크기 맞춤:", [round(g, 2) for g in gain])
 
     theme = theme_path()
     intro = INTRO_HIT

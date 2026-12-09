@@ -72,15 +72,17 @@ def main():
             print(f"[{seg}] OneSignal 오류 {e.code}: {e.read().decode()[:300]}")
             continue
         errs = res.get("errors")
-        if errs and not res.get("id"):
+        if errs or not res.get("id"):
+            # 2026-12-10: 'All' 묶음이 오류와 함께 id를 돌려줘 '예약 완료'로 잘못 찍혔음 → 오류가 있으면 실패로 본다
             print(f"[{seg}] 보낼 대상 없음 또는 오류: {errs}")
             continue
         when = base.get("send_after", "지금 바로")
         print(f"알림 예약 완료: {when} / 대상 묶음: {seg} / 문구: {text} / id: {res.get('id')}")
         return 0
 
-    print("어느 구독자 묶음으로도 보내지 못했습니다. OneSignal 대시보드 Audience에서 구독자 수와 세그먼트 이름을 확인해 주세요.")
-    return 1 if test else 0
+    print("::error::어느 구독자 묶음으로도 보내지 못했습니다. 구독자가 0명이거나(주소를 옮기면 예전 구독은 사라짐) "
+          "세그먼트 이름이 다릅니다. OneSignal 대시보드 Audience에서 확인해 주세요.")
+    return 1  # 빨간 X로 남겨 GitHub이 실패 메일을 보내게 한다(2026-12-10)
 
 
 if __name__ == "__main__":

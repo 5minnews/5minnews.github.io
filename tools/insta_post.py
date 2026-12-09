@@ -4,6 +4,7 @@
       python3 tools/insta_post.py 2026-12-10 --dry-run  # 게시 없이 글·이미지 주소만 확인
       python3 tools/insta_post.py 2026-12-10 --reel 영상.mp4 [--dry-run]   # 릴스 게시(2026-12-09 추가)
 - 릴스는 영상 파일을 사이트에 올리지 않고 메타 서버로 바로 올린다(resumable upload: rupload.facebook.com).
+  실패하면 REEL_URL(릴리스 첨부 공개 주소)로 file_url → video_url 방식을 차례로 시도한다(2026-12-10 보완).
   기록은 sns/날짜/reel_posted.txt(같은 날 두 번 안 올림).
 필요한 비밀값(GitHub Secrets, 사용자가 직접 넣음): IG_USER_ID, IG_ACCESS_TOKEN
 - 메타 '통합 로그인(Unified login)' + 시스템 사용자 토큰(만료 없음)이면 graph.facebook.com,
@@ -74,27 +75,31 @@ def post_reel(day, ed, video, dry):
     if not uid or not token:
         sys.exit("GitHub Secrets에 IG_USER_ID, IG_ACCESS_TOKEN을 넣어 주세요")
     pick_api(uid, token)
-    # 1) 릴스 상자 만들기(파일은 뒤에서 직접 올림). 표지는 영상 1초 지점(첫 장면 '출근 전 1분 뉴스')
+    # 1) 릴스 상자 만들기 → 2) 영상 넘기기. 방법을 차례로 시도한다(2026-12-10 첫 실제 게시에서 파일 직접 올리기가
+    #    400 ProcessingFailedError로 거부돼 보완). REEL_URL = 워크플로가 먼저 올려 둔 릴리스 첨부 영상의 공개 주소.
     #    AI 정보 레이블(is_ai_generated): 메타 규정상 사실적인 AI 음성은 밝혀야 하고, 안 밝히면 추천 노출이 제한될 수 있음
-    #    (2026-12-09 판단). 혹시 이 값을 안 받아 주면 레이블 없이 한 번 더 시도하고 경고를 남긴다.
-    base = {"media_type": "REELS", "upload_type": "resumable", "caption": cap, "thumb_offset": "1000"}
-    r = call("POST", f"{uid}/media", dict(base, is_ai_generated="true"), token, soft=True)
-    if "_error" in r:
-        print(f"::warning::AI 레이블을 붙이지 못했어요({r['_error'][:150]}) — 레이블 없이 올립니다. 앱에서 직접 'AI 정보'를 켜 주세요")
-        r = call("POST", f"{uid}/media", base, token)
-    cid, uri = r["id"], r.get("uri")
-    if not uri:
-        sys.exit("릴스 올릴 주소(uri)를 받지 못했어요")
-    # 2) 영상 올리기(토큰은 헤더로만)
-    req = urllib.request.Request(uri, data=Path(video).read_bytes(), method="POST", headers={
-        "Authorization": f"OAuth {token}", "offset": "0", "file_size": str(size)})
-    try:
-        with urllib.request.urlopen(req, timeout=600) as resp:
-            up = json.loads(resp.read() or b"{}")
-    except urllib.error.HTTPError as e:
-        sys.exit(f"릴스 영상 올리기 실패({e.code}): {e.read().decode('utf-8', 'replace')[:300]}")
-    if not up.get("success", True):
-        sys.exit(f"릴스 영상 올리기 실패: {str(up)[:300]}")
+    #    (2026-12-09 판단). 혹시 이 값을 안 받아 주면 레이블 없이 다시 만들고 경고를 남긴다.
+    url = os.environ.get("REEL_URL", "").strip()
+    tries = [("파일 직접 올리기", "bytes"), ("파일 직접 올리기(한 번 더)", "bytes")]
+    if url:
+        tries += [("공개 주소로 넘기기(file_url)", "file_url"), ("공개 주소로 넘기기(video_url)", "video_url")]
+    cid = None
+    for label, how in tries:
+        cid = reel_container(uid, token, cap, url if how == "video_url" else None)
+        if how == "video_url":
+            print(f"{label}: 인스타가 주소에서 영상을 가져가는 중…")
+            break
+        err = reel_upload(cid[1], token, video, size, url if how == "file_url" else None)
+        if not err:
+            print(f"{label}: 성공")
+            break
+        print(f"::warning::{label} 실패 — {err}")
+        print(f"  상자 상태: {reel_status(cid[0], token)}")
+        cid = None
+        time.sleep(10)
+    if not cid:
+        sys.exit("릴스 영상을 어떤 방법으로도 넘기지 못했어요(위 경고 참고)")
+    cid = cid[0]
     print("영상 올림, 인스타가 처리하는 중…")
     # 3) 처리 끝날 때까지(최대 10분)
     for _ in range(40):
@@ -111,6 +116,49 @@ def post_reel(day, ed, video, dry):
     rec.parent.mkdir(parents=True, exist_ok=True)
     rec.write_text(f"{mid}\n{link}\n", encoding="utf-8")
     print(f"릴스 게시 완료: {link or mid}")
+
+
+def reel_container(uid, token, cap, video_url=None):
+    """릴스 상자를 만든다. 반환: (상자 id, 올릴 주소 uri — video_url 방식이면 None)."""
+    base = {"media_type": "REELS", "caption": cap, "thumb_offset": "1000"}
+    if video_url:
+        base["video_url"] = video_url
+    else:
+        base["upload_type"] = "resumable"
+    r = call("POST", f"{uid}/media", dict(base, is_ai_generated="true"), token, soft=True)
+    if "_error" in r:
+        print(f"::warning::AI 레이블을 붙이지 못했어요({r['_error'][:150]}) — 레이블 없이 올립니다. 앱에서 직접 'AI 정보'를 켜 주세요")
+        r = call("POST", f"{uid}/media", base, token)
+    if not video_url and not r.get("uri"):
+        sys.exit("릴스 올릴 주소(uri)를 받지 못했어요")
+    return r["id"], r.get("uri")
+
+
+def reel_upload(uri, token, video, size, file_url=None):
+    """rupload로 영상을 넘긴다(토큰은 헤더로만). 성공하면 None, 실패하면 오류 글."""
+    if file_url:
+        req = urllib.request.Request(uri, data=b"", method="POST", headers={
+            "Authorization": f"OAuth {token}", "file_url": file_url})
+    else:
+        req = urllib.request.Request(uri, data=Path(video).read_bytes(), method="POST", headers={
+            "Authorization": f"OAuth {token}", "offset": "0", "file_size": str(size),
+            "Content-Type": "application/octet-stream"})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as resp:
+            up = json.loads(resp.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        return f"{e.code}: {e.read().decode('utf-8', 'replace')[:300]}"
+    except (urllib.error.URLError, TimeoutError) as e:
+        return f"연결 오류: {e}"
+    if not up.get("success", True):
+        return str(up)[:300]
+    return None
+
+
+def reel_status(cid, token):
+    """실패 원인을 알기 위한 상자 상태(진단용 기록)."""
+    r = call("GET", cid, {"fields": "status_code,status,video_status"}, token, soft=True)
+    return str(r)[:400]
 
 
 def pick_api(uid, token):

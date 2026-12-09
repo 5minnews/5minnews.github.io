@@ -3,8 +3,9 @@
 사용: python3 tools/insta_post.py 2026-12-10            # 실제 게시
       python3 tools/insta_post.py 2026-12-10 --dry-run  # 게시 없이 글·이미지 주소만 확인
       python3 tools/insta_post.py 2026-12-10 --reel 영상.mp4 [--dry-run]   # 릴스 게시(2026-12-09 추가)
-- 릴스는 영상 파일을 사이트에 올리지 않고 메타 서버로 바로 올린다(resumable upload: rupload.facebook.com).
-  실패하면 REEL_URL(릴리스 첨부 공개 주소)로 file_url → video_url 방식을 차례로 시도한다(2026-12-10 보완).
+- 릴스 영상은 REEL_URL(워크플로가 먼저 올린 릴리스 첨부의 공개 주소)을 video_url로 넘겨 인스타가 가져가게 한다.
+  안 되면 예비로 파일을 메타 서버에 직접 올린다(resumable upload: rupload.facebook.com).
+  (2026-12-10: 직접 올리기는 0바이트 전송·ProcessingFailedError로 계속 거부되고 video_url은 성공해서 순서를 바꿈)
   기록은 sns/날짜/reel_posted.txt(같은 날 두 번 안 올림).
 필요한 비밀값(GitHub Secrets, 사용자가 직접 넣음): IG_USER_ID, IG_ACCESS_TOKEN
 - 메타 '통합 로그인(Unified login)' + 시스템 사용자 토큰(만료 없음)이면 graph.facebook.com,
@@ -75,42 +76,31 @@ def post_reel(day, ed, video, dry):
     if not uid or not token:
         sys.exit("GitHub Secrets에 IG_USER_ID, IG_ACCESS_TOKEN을 넣어 주세요")
     pick_api(uid, token)
-    # 1) 릴스 상자 만들기 → 2) 영상 넘기기. 방법을 차례로 시도한다(2026-12-10 첫 실제 게시에서 파일 직접 올리기가
-    #    400 ProcessingFailedError로 거부돼 보완). REEL_URL = 워크플로가 먼저 올려 둔 릴리스 첨부 영상의 공개 주소.
+    # 1) 릴스 상자 만들기 → 2) 영상 넘기기 → 3) 인스타 처리 끝날 때까지 기다리기. 방법마다 1~3을 하고, 실패하면 다음 방법.
+    #    ① 공개 주소(video_url): 2026-12-10 실제 게시에서 성공한 방법이라 먼저.
+    #    ② 파일 직접 올리기(rupload): 예비. 2026-12-10에는 0바이트 전송으로 계속 거부됨.
     #    AI 정보 레이블(is_ai_generated): 메타 규정상 사실적인 AI 음성은 밝혀야 하고, 안 밝히면 추천 노출이 제한될 수 있음
     #    (2026-12-09 판단). 혹시 이 값을 안 받아 주면 레이블 없이 다시 만들고 경고를 남긴다.
     url = os.environ.get("REEL_URL", "").strip()
-    tries = [("파일 직접 올리기", "bytes"), ("파일 직접 올리기(한 번 더)", "bytes")]
-    if url:
-        tries += [("공개 주소로 넘기기(file_url)", "file_url"), ("공개 주소로 넘기기(video_url)", "video_url")]
+    tries = ([("공개 주소로 넘기기(video_url)", "video_url")] if url else []) + [("파일 직접 올리기", "bytes")]
     cid = None
     for label, how in tries:
-        cid = reel_container(uid, token, cap, url if how == "video_url" else None)
-        if how == "video_url":
-            print(f"{label}: 인스타가 주소에서 영상을 가져가는 중…")
-            break
-        err = reel_upload(cid[1], token, video, size, url if how == "file_url" else None)
+        cid, uri, err = reel_container(uid, token, cap, url if how == "video_url" else None)
+        if not err and how == "bytes":
+            err = reel_upload(uri, token, video, size)
+        if not err:
+            print(f"{label}: 영상 넘김, 인스타가 처리하는 중…")
+            err = reel_wait(cid, token)
         if not err:
             print(f"{label}: 성공")
             break
         print(f"::warning::{label} 실패 — {err}")
-        print(f"  상자 상태: {reel_status(cid[0], token)}")
+        if cid:
+            print(f"  상자 상태: {reel_status(cid, token)}")
         cid = None
         time.sleep(10)
     if not cid:
         sys.exit("릴스 영상을 어떤 방법으로도 넘기지 못했어요(위 경고 참고)")
-    cid = cid[0]
-    print("영상 올림, 인스타가 처리하는 중…")
-    # 3) 처리 끝날 때까지(최대 10분)
-    for _ in range(40):
-        st = call("GET", cid, {"fields": "status_code,status"}, token)
-        if st.get("status_code") == "FINISHED":
-            break
-        if st.get("status_code") in ("ERROR", "EXPIRED"):
-            sys.exit(f"릴스 처리 실패: {st.get('status_code')} {st.get('status', '')}")
-        time.sleep(15)
-    else:
-        sys.exit("릴스 처리가 10분 안에 끝나지 않았어요")
     mid = call("POST", f"{uid}/media_publish", {"creation_id": cid}, token)["id"]
     link = call("GET", mid, {"fields": "permalink"}, token).get("permalink", "")
     rec.parent.mkdir(parents=True, exist_ok=True)
@@ -119,7 +109,7 @@ def post_reel(day, ed, video, dry):
 
 
 def reel_container(uid, token, cap, video_url=None):
-    """릴스 상자를 만든다. 반환: (상자 id, 올릴 주소 uri — video_url 방식이면 None)."""
+    """릴스 상자를 만든다. 반환: (상자 id, 올릴 주소 uri — video_url 방식이면 None, 오류 글 — 성공하면 None)."""
     base = {"media_type": "REELS", "caption": cap, "thumb_offset": "1000"}
     if video_url:
         base["video_url"] = video_url
@@ -128,21 +118,19 @@ def reel_container(uid, token, cap, video_url=None):
     r = call("POST", f"{uid}/media", dict(base, is_ai_generated="true"), token, soft=True)
     if "_error" in r:
         print(f"::warning::AI 레이블을 붙이지 못했어요({r['_error'][:150]}) — 레이블 없이 올립니다. 앱에서 직접 'AI 정보'를 켜 주세요")
-        r = call("POST", f"{uid}/media", base, token)
+        r = call("POST", f"{uid}/media", base, token, soft=True)
+        if "_error" in r:
+            return None, None, f"상자 만들기 실패: {r['_error'][:300]}"
     if not video_url and not r.get("uri"):
-        sys.exit("릴스 올릴 주소(uri)를 받지 못했어요")
-    return r["id"], r.get("uri")
+        return r.get("id"), None, "릴스 올릴 주소(uri)를 받지 못했어요"
+    return r["id"], r.get("uri"), None
 
 
-def reel_upload(uri, token, video, size, file_url=None):
-    """rupload로 영상을 넘긴다(토큰은 헤더로만). 성공하면 None, 실패하면 오류 글."""
-    if file_url:
-        req = urllib.request.Request(uri, data=b"", method="POST", headers={
-            "Authorization": f"OAuth {token}", "file_url": file_url})
-    else:
-        req = urllib.request.Request(uri, data=Path(video).read_bytes(), method="POST", headers={
-            "Authorization": f"OAuth {token}", "offset": "0", "file_size": str(size),
-            "Content-Type": "application/octet-stream"})
+def reel_upload(uri, token, video, size):
+    """rupload로 영상 파일을 넘긴다(토큰은 헤더로만). 성공하면 None, 실패하면 오류 글."""
+    req = urllib.request.Request(uri, data=Path(video).read_bytes(), method="POST", headers={
+        "Authorization": f"OAuth {token}", "offset": "0", "file_size": str(size),
+        "Content-Type": "application/octet-stream"})
     try:
         with urllib.request.urlopen(req, timeout=600) as resp:
             up = json.loads(resp.read() or b"{}")
@@ -153,6 +141,18 @@ def reel_upload(uri, token, video, size, file_url=None):
     if not up.get("success", True):
         return str(up)[:300]
     return None
+
+
+def reel_wait(cid, token):
+    """인스타가 영상 처리를 끝낼 때까지(최대 10분) 기다린다. 끝나면 None, 실패하면 오류 글."""
+    for _ in range(40):
+        st = call("GET", cid, {"fields": "status_code,status"}, token, soft=True)
+        if st.get("status_code") == "FINISHED":
+            return None
+        if st.get("status_code") in ("ERROR", "EXPIRED"):
+            return f"처리 실패: {st.get('status_code')} {st.get('status', '')}"
+        time.sleep(15)
+    return "처리가 10분 안에 끝나지 않았어요"
 
 
 def reel_status(cid, token):

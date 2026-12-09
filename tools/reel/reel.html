@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- 오분뉴스 릴스 시안: 1080×1920 장면을 그린다. reel.py가 data.js를 만들고 ?n=장면&k=단계 로 한 장씩 찍는다.
+     단계(k)마다 읽고 있는 문장까지만 보이고, 지금 읽는 문장은 진하게, 지난 문장은 조금 흐리게(자막 역할). -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=block" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<script src="data.js"></script>
+<style>
+:root{--bg:#e9dfc9;--paper:#f7f0e1;--ink:#1b1814;--soft:#6b6152;--red:#b0241b;--tint:#ebe1c9;
+  --head:"Noto Serif KR","AppleMyungjo",serif;--body:"Pretendard Variable","Pretendard","Apple SD Gothic Neo",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg)}
+body{font-family:var(--body);color:var(--ink);word-break:keep-all;overflow-wrap:break-word}
+.f{position:relative;width:1080px;height:1920px;padding:70px 44px 44px;background:var(--bg)}
+/* 릴스는 위(계정 이름)·아래(설명·음악)·오른쪽(버튼)을 앱이 가린다 → 글은 가운데 1080×1150 안에 */
+.p{position:relative;height:100%;background:var(--paper);border:3px solid var(--ink);box-shadow:inset 0 0 0 10px var(--paper),inset 0 0 0 12px var(--ink);
+   padding:150px 130px 420px 76px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.hd{position:absolute;top:44px;left:76px;right:76px;display:flex;justify-content:space-between;align-items:center;
+    font-size:30px;font-weight:700;color:var(--soft);border-bottom:2px solid var(--ink);padding-bottom:16px}
+.hd b{font-family:var(--head);font-weight:900;font-size:40px;color:var(--ink);letter-spacing:-1px}
+.kick{align-self:flex-start;background:var(--red);color:#fff;font-weight:800;font-size:40px;padding:10px 26px;letter-spacing:1px}
+.note{font-size:32px;color:var(--soft);font-weight:600;margin-top:18px}
+h2{font-family:var(--head);font-weight:900;letter-spacing:-2px;line-height:1.2;font-size:96px;margin:44px 0 40px}
+.s{font-size:52px;line-height:1.5;font-weight:600;margin-bottom:22px}
+.why{margin-top:26px;background:var(--tint);border-left:12px solid var(--red);padding:30px 34px;font-size:46px;line-height:1.5;font-weight:600}
+.why b{display:block;color:var(--red);font-size:36px;margin-bottom:8px;font-weight:800}
+.src{font-size:32px;color:var(--soft);font-weight:700;margin-top:20px}
+/* 단계 표시: 아직 안 읽은 건 자리만 차지(글자가 밀리지 않게), 지난 문장은 조금 흐리게 */
+.wait{visibility:hidden}
+.past{opacity:.55}
+h2.past{opacity:1}  /* 제목은 계속 진하게(기준점) */
+.now{opacity:1}
+/* 첫 장면(2초 안에 붙잡기) */
+.hook{text-align:left}
+.hook .big{font-family:var(--head);font-weight:900;font-size:150px;line-height:1.08;letter-spacing:-5px}
+.hook .big em{font-style:normal;color:var(--red)}
+.hook .sub{font-size:54px;font-weight:700;margin-top:34px;line-height:1.4}
+.hook .wx{display:inline-block;margin-top:40px;border:3px solid var(--ink);padding:14px 26px;font-size:40px;font-weight:700}
+.toc{list-style:none;margin-top:56px;border-top:6px double var(--ink)}
+.toc li{font-size:44px;font-weight:700;padding:20px 0;border-bottom:2px solid rgba(27,24,20,.25);display:flex;gap:22px}
+.toc li i{font-style:normal;width:60px}
+/* 한 단어 퀴즈 */
+.word h2{font-size:170px;letter-spacing:-6px;margin:50px 0 20px;color:var(--red)}
+.word .q{font-size:60px;font-weight:800}
+.word .a{font-size:52px;line-height:1.5;font-weight:600;margin-top:40px;border-top:6px double var(--ink);padding-top:36px}
+/* 끝 장면 */
+.out{align-items:center;text-align:center}
+.out img{width:240px;height:240px;border-radius:40px}
+.out h2{font-size:92px;margin:50px 0 26px}
+.out .s{font-size:50px}
+.out .url{margin-top:40px;font:800 50px var(--body);color:var(--red);border:4px solid var(--red);padding:18px 36px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search), n = +q.get("n") || 0, k = +q.get("k") || 0;
+const D = window.DATA, S = D.scenes[n];
+const e = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))
+  .replace(/·/g, "\u2060·\u2060").replace(/…/g, "\u2060…");   // 가운뎃점·말줄임표가 줄 맨 앞으로 넘어가지 않게
+const st = i => i > k ? "wait" : (i === k ? "now" : "past");   // 부분 i 의 상태
+const hd = `<div class="hd"><b>오분뉴스</b><span>${e(D.dateShort)}</span></div>`;
+let h = "";
+if (S.kind === "hook") h = `<div class="p hook">${hd}
+  <div class="big">출근 전<br><em>1분</em> 뉴스</div>
+  <div class="sub">${e(D.dateLong)}</div>
+  <div><span class="wx">${e(D.weather)}</span></div>
+  <ul class="toc">${S.toc.map(x => `<li><i>${x.ic}</i>${e(x.name)}</li>`).join("")}</ul></div>`;
+else if (S.kind === "news") {
+  const P = S.parts;
+  h = `<div class="p">${hd}<span class="kick">${e(S.kick)}</span>${S.note ? `<p class="note">${e(S.note)}</p>` : ""}` +
+    P.map((x, i) => x.role === "t" ? `<h2 class="${st(i)}">${e(x.text)}</h2>`
+      : x.role === "why" ? `<div class="why ${st(i)}"><b>왜 중요해?</b>${e(x.text)}</div>`
+      : `<p class="s ${st(i)}">${e(x.text)}</p>`).join("") +
+    `<p class="src">${e(S.src)}</p></div>`;
+}
+else if (S.kind === "word") h = `<div class="p word">${hd}<span class="kick">오늘의 한 단어</span>
+  <h2>${e(S.parts[0].text)}</h2><p class="q">무슨 뜻일까요?</p><p class="a ${st(1)}">${e(S.parts[1].text)}</p></div>`;
+else if (S.kind === "out") h = `<div class="p out">${hd}<img src="emblem.png" alt=""><h2>매일 아침 7시,<br>오분뉴스</h2>
+  <p class="s">나머지 기사와 원문 링크는<br>프로필 링크에서</p><div class="url">5minnews.github.io</div></div>`;
+document.getElementById("root").innerHTML = `<div class="f">${h}</div>`;
+</script>
+</body>
+</html>

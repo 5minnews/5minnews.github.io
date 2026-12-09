@@ -302,6 +302,19 @@ def theme_info(path):
     return json.loads(j.read_text(encoding="utf-8")) if j.exists() else None
 
 
+def beat_grid(hit, bed_range, bpm, until):
+    """영상 시간 기준 박 위치들. 앞부분은 원곡 박 그대로, 반주를 이어 붙인 뒤로는 반주 구간의 박을 되풀이."""
+    beat = 60 / bpm
+    b0, b1 = bed_range
+    grid = [hit + k * beat for k in range(int((b1 - hit) / beat) + 1) if hit + k * beat < b1 - 0.05]
+    bed_beats = [t - b0 for t in grid if t >= b0 - 0.05]
+    c = 0
+    while grid[-1] < until:
+        grid += [b1 + c * (b1 - b0) + x for x in bed_beats]
+        c += 1
+    return grid
+
+
 def arrange(m, total, hit, end_at, sting, R=MUSIC_RATE, bed_range=None):
     """곡을 영상 길이에 맞춘다: 앞(오프닝+반주)은 그대로 쓰고 모자라면 반주를 이어 붙인다.
     끝인사가 끝나는 end_at 초에 곡의 마무리 화음(sting 초) 0.3초 앞부분을 붙여, 화음이 끝인사 바로 뒤에 울리게."""
@@ -310,7 +323,8 @@ def arrange(m, total, hit, end_at, sting, R=MUSIC_RATE, bed_range=None):
     if bed_range:  # 잔잔한 반주 구간만 마디 단위로 이어 붙인다(끝부분의 웅장한 구간은 안 씀)
         b0, b1 = bed_range
         body = m[:int(b1 * R)]
-        bed = m[int(b0 * R):int(b1 * R)]
+        # 박 맞추기(12/10): 겹치는 0.4초를 반주 시작점 '앞'에서 가져와, 이어 붙인 반주의 첫 박이 정확히 b1 자리에 오게
+        bed = m[int((b0 - 0.4) * R):int(b1 * R)]
     else:
         body = m[:max(R, int((sting - 1.0) * R))]
         bed = m[int((hit + 3) * R):max(int((hit + 3) * R) + R, int((sting - 1.0) * R))]
@@ -370,7 +384,7 @@ def main():
     if theme:
         m44 = to_mono44(theme, OUT / "theme_44k.wav")
         Ls = len(m44) / MUSIC_RATE
-        info = theme_info(theme)
+        info = theme_info(theme) or {}
         if info:
             intro, sting, bed_range = info["hit"], info["sting"], info["bed"]
         else:
@@ -405,6 +419,11 @@ def main():
         voice += array.array("h", [0] * int(head * RATE)) + a2
         if last:
             voice_end = len(voice) / RATE
+            sting_at = voice_end + 0.3   # 마무리 화음이 울릴 영상 시각
+            if theme and bed_range:      # 박 맞추기(12/10): 끝인사 0.2초 뒤 이후의 첫 박에 화음을 떨어뜨린다
+                grid = beat_grid(intro, bed_range, info.get("bpm", 112), voice_end + 2)
+                sting_at = min(t for t in grid if t >= voice_end + 0.2)
+                tail += sting_at - (voice_end + 0.3)   # 늦어진 만큼 마지막 장면을 늘린다
         voice += array.array("h", [0] * int(tail * RATE))
         durs[0] += head
         durs[-1] += tail
@@ -420,8 +439,8 @@ def main():
             wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(RATE)
             wf.writeframes(voice.tobytes())
         v = to_mono44(OUT / "voice_track24.wav", OUT / "voice_track44.wav")
-        m = arrange(m44, len(v) / R, intro, voice_end, sting, bed_range=bed_range)
-        end_at = voice_end + 0.3
+        m = arrange(m44, len(v) / R, intro, sting_at - 0.3, sting, bed_range=bed_range)
+        end_at = sting_at
     else:
         sys.path.insert(0, str(HERE))
         import bgm

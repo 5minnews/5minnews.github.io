@@ -110,7 +110,8 @@ def post_reel(day, ed, video, dry):
 
 def reel_container(uid, token, cap, video_url=None):
     """릴스 상자를 만든다. 반환: (상자 id, 올릴 주소 uri — video_url 방식이면 None, 오류 글 — 성공하면 None)."""
-    base = {"media_type": "REELS", "caption": cap, "thumb_offset": "1000"}
+    # share_to_feed=false: 릴스는 릴스 탭에만, 기본 그리드에는 카드뉴스만(2026-12-10 사용자 결정)
+    base = {"media_type": "REELS", "caption": cap, "thumb_offset": "1000", "share_to_feed": "false"}
     if video_url:
         base["video_url"] = video_url
     else:

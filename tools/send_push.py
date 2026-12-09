@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""오늘 신문이 올라오면 OneSignal로 아침 8시(한국 시간) 알림을 예약한다.
+"""오늘 신문이 올라오면 OneSignal로 아침 7시(한국 시간) 알림을 예약한다.
 
 GitHub Actions에서 실행. 필요한 비밀값(GitHub Secrets): ONESIGNAL_APP_ID, ONESIGNAL_API_KEY
-- 8시 전이면 오늘 08:00 KST로 예약, 8시가 지났으면 바로 보낸다.
+- 7시 전이면 오늘 07:00 KST로 예약, 7시가 지났으면 바로 보낸다. (2026-12-10부터 8시→7시, 사용자 결정)
 - 같은 날짜는 한 번만 보낸다(idempotency_key = 날짜로 만든 고정 UUID). 신문을 고쳐 다시 올려도 두 번 가지 않는다.
 - TEST=1 이면 날짜와 상관없이 지금 바로 '테스트' 알림을 보낸다(키는 매번 새로).
 """
@@ -51,7 +51,7 @@ def main():
         "contents": {"en": text, "ko": text},
         "url": SITE + "?src=push",  # 방문자 통계(GoatCounter)에서 알림으로 들어온 수를 세기 위한 표시
     }
-    send_at = now.replace(hour=8, minute=0, second=0, microsecond=0)
+    send_at = now.replace(hour=7, minute=0, second=0, microsecond=0)
     if not test and now < send_at:
         base["send_after"] = send_at.strftime("%Y-%m-%d %H:%M:%S GMT+0900")
 

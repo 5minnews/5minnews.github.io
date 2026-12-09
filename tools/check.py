@@ -36,6 +36,13 @@ RULES_FROM = date(2026, 12, 9)
 MARKET_KEYS = ["코스피", "원/달러 환율", "나스닥"]
 CHG_RE = re.compile(r"^[+\-]?\d[\d,]*(\.\d+)?(%|원)$")
 MARKET_MAX_AGE = 5  # 주말·연휴를 넘겨도 마지막 거래일 마감이면 됨
+# 2026-12-10 신문부터: 최근 신문과 같은 기사·같은 소식 반복 금지, 기독교 코너 언론사 고르게.
+REPEAT_FROM = date(2026, 12, 10)
+REPEAT_DAYS = 3        # 며칠 전 신문까지 비교할지
+SIMILAR = 0.33         # 제목(+요약) 글자쌍 겹침 비율. 이 이상이면 '같은 소식'으로 본다
+MAX_FOLLOW = 2         # 새 진전이 있는 후속 기사("follow": true)는 하루 최대 2개
+SEC_SAME_SRC = 2       # 코너(4개) 안에서 같은 언론사는 최대 2개 (2026-12-10부터 모든 코너, 2026-12-09 사용자 결정)
+SAME_SRC_MAX = 6       # 신문 전체(1면+코너 20+좋은 소식=22개)에서 같은 언론사는 최대 6개 (2026-12-10부터, 12/9 연합뉴스 12개 쏠림)
 
 errors, warnings = [], []
 
@@ -209,6 +216,85 @@ def check_edition(path):
         err(f, f"같은 기사가 두 번 실렸어요: {u}")
 
 
+def _grams(text):
+    s = re.sub(r"[^가-힣A-Za-z0-9]", "", text)
+    return {s[i:i + 2] for i in range(len(s) - 1)}
+
+
+def _sim(a, b):
+    """두 기사(제목, 제목+요약)가 얼마나 겹치는지 0~1. 큰 쪽을 쓴다."""
+    def r(x, y):
+        X, Y = _grams(x), _grams(y)
+        return len(X & Y) / max(1, min(len(X), len(Y)))
+    return max(r(a.get("t", ""), b.get("t", "")),
+               r(a.get("t", "") + a.get("s", ""), b.get("t", "") + b.get("s", "")))
+
+
+def _items(ed):
+    out = []
+    if isinstance(ed.get("lead"), dict):
+        out.append(("1면", ed["lead"]))
+    for s in ed.get("sections") or []:
+        if isinstance(s, dict):
+            for i, it in enumerate(s.get("items") or [], 1):
+                if isinstance(it, dict):
+                    out.append((f"{s.get('name', s.get('id'))} {i}번", it))
+    if isinstance(ed.get("good"), dict):
+        out.append(("좋은 소식", ed["good"]))
+    return out
+
+
+def check_repeats(eds):
+    """최근 신문과 겹치는 기사 검사. eds: {date: edition dict}"""
+    for d, ed in sorted(eds.items()):
+        if d < REPEAT_FROM or ed.get("sample"):
+            continue
+        f = f"{d.isoformat()}.json"
+        prev = [(pd, pe) for pd, pe in eds.items() if 1 <= (d - pd).days <= REPEAT_DAYS]
+        follows = 0
+        for where, it in _items(ed):
+            if it.get("follow"):
+                follows += 1
+            for pd, pe in prev:
+                hit = None
+                for pw, pit in _items(pe):
+                    if it.get("url") and it.get("url") == pit.get("url"):
+                        err(f, f"{where} '{it.get('t')}'는 {pd.isoformat()} 신문에 실린 기사({pw})와 주소가 같아요. 다른 기사로 바꿔 주세요")
+                        hit = "url"
+                        break
+                    if not it.get("follow") and _sim(it, pit) >= SIMILAR:
+                        hit = (pw, pit)
+                        break
+                if hit == "url":
+                    break
+                if hit:
+                    err(f, f"{where} '{it.get('t')}'는 {pd.isoformat()} 신문 {hit[0]} '{hit[1].get('t')}'와 같은 소식 같아요. "
+                           f"새 진전이 있으면 제목에 무엇이 새로운지 쓰고 \"follow\": true 를 붙이고, 아니면 다른 기사로 바꿔 주세요")
+                    break
+        if follows > MAX_FOLLOW:
+            err(f, f"후속 기사(follow)가 {follows}개예요. 하루 {MAX_FOLLOW}개까지만 실어 주세요")
+        def norm(src):  # '국민일보 미션' = '국민일보', 'CBS 노컷뉴스' = '노컷뉴스'처럼 같은 언론사로 센다
+            k = re.sub(r"\s+", "", str(src))
+            k = re.sub(r"(미션|종교|뉴스\s*KNC)$", "", k)
+            return k.replace("CBS", "") or k
+        allsrc = {}
+        for where, it in _items(ed):
+            allsrc.setdefault(norm(it.get("src", "")), []).append(where)
+        for k, ws in sorted(allsrc.items(), key=lambda x: -len(x[1])):
+            if k and len(ws) > SAME_SRC_MAX:
+                err(f, f"{k} 기사가 {len(ws)}개예요(신문 전체에서 같은 언론사는 {SAME_SRC_MAX}개까지). "
+                       f"같은 사건을 다룬 다른 언론사 기사로 몇 개 바꿔 주세요: {', '.join(ws)}")
+        for s in ed.get("sections") or []:
+            if not isinstance(s, dict):
+                continue
+            name = s.get("name", s.get("id"))
+            srcs = [norm(it.get("src", "")) for it in s.get("items") or [] if isinstance(it, dict)]
+            for src in sorted(set(srcs)):
+                if src and srcs.count(src) > SEC_SAME_SRC:
+                    tip = " 방송사(CBS·GOODTV·CTS·극동방송)나 다른 교단지 기사도 섞어 주세요." if s.get("id") == "faith" else ""
+                    err(f, f"{name} 코너에 {src} 기사가 {srcs.count(src)}개예요. 한 코너에서 같은 언론사는 {SEC_SAME_SRC}개까지예요.{tip}")
+
+
 def cleanup():
     files = sorted(p for p in ED.glob("*.json") if DATE_RE.match(p.stem))
     if not files:
@@ -240,6 +326,7 @@ def main():
     if do_clean:
         cleanup()
         check_index(write=True)
+    eds = {}
     for p in sorted(ED.glob("*.json")):
         if p.name == "index.json":
             continue
@@ -247,6 +334,11 @@ def main():
             err(p.name, "파일 이름은 YYYY-MM-DD.json 이어야 해요")
             continue
         check_edition(p)
+        try:
+            eds[to_date(p.stem)] = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001  (읽기 오류는 check_edition이 이미 알림)
+            pass
+    check_repeats(eds)
     check_index()
     for line in warnings + errors:
         print(line)

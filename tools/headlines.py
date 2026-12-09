@@ -12,14 +12,17 @@
   python3 tools/headlines.py --max 15 korea  # 언론사마다 최대 15개(기본 20)
 
 출력: '[코너] 언론사 | 제목 | 주소'  (같은 주소는 한 번만)
+최근 3일 신문(editions/)에 이미 실린 주소는 빼고 보여 준다(맨 끝에 뺀 개수 표시).
 여기서 고른 후보는 반드시 tools/fetch.py 로 원문을 열어 날짜·사실을 확인한 뒤에 쓴다.
 """
 import html
+import json
 import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from urllib.parse import urljoin
 
 KST = timezone(timedelta(hours=9))
@@ -36,9 +39,13 @@ ART = {
     "지디넷코리아": r"https://zdnet\.co\.kr/view/\?no=({d})\d+",
     "SBS": r"https://news\.sbs\.co\.kr/news/endPage\.do\?news_id=N\d+",
     "노컷뉴스": r"https://www\.nocutnews\.co\.kr/news/\d{6,}",
-    "주간기독신문": r"https://www\.kidok\.com/news/articleView\.html\?idxno=\d+",
+    "기독신문": r"https://www\.kidok\.com/news/articleView\.html\?idxno=\d+",
+    "고신뉴스 KNC": r"https://www\.kosinnews\.com/news/articleView\.html\?idxno=\d+",
+    "코람데오닷컴": r"https://www\.kscoramdeo\.com/news/articleView\.html\?idxno=\d+",
     "크리스천투데이": r"https://www\.christiantoday\.co\.kr/news/\d+",
     "국민일보 미션": r"https://www\.kmib\.co\.kr/article/({d})\d+",
+    "CBS 노컷뉴스": r"https://www\.nocutnews\.co\.kr/news/\d{6,}",
+    "GOODTV": r"https://news\.goodtv\.co\.kr/news/articleView\.html\?idxno=\d+",
 }
 
 # 코너별로 볼 화면. (언론사, 주소)
@@ -52,7 +59,14 @@ PAGES = {
               ("연합뉴스", "https://www.yna.co.kr/society/all"),
               ("동아일보", "https://www.donga.com/news/Society"),
               ("YTN", "https://www.ytn.co.kr/news/list.php?mcd=0103")],
-    "faith": [("주간기독신문", "https://www.kidok.com/"),
+    # 기독교(독자 다수가 개혁주의 목회자): 개혁주의 교단지·매체 3곳(기독신문=예장합동, 고신뉴스=고신, 코람데오닷컴)
+    # + 방송사 2곳(CBS 종교, GOODTV) + 일반 기독 언론 2곳. CTS 홈페이지 뉴스는 갱신이 늦고(2026-12 확인 시 11/23이 최신),
+    # 극동방송은 뉴스 페이지가 없고, 기독교개혁신보(합신)는 사이트를 못 찾아 웹 검색으로 보충한다.
+    "faith": [("기독신문", "https://www.kidok.com/"),
+              ("고신뉴스 KNC", "https://www.kosinnews.com/"),
+              ("코람데오닷컴", "https://www.kscoramdeo.com/"),
+              ("CBS 노컷뉴스", "https://www.nocutnews.co.kr/news/life/list?c2=269"),
+              ("GOODTV", "https://news.goodtv.co.kr/"),
               ("국민일보 미션", "https://www.kmib.co.kr/article/listing.asp?sid1=chr"),
               ("크리스천투데이", "https://www.christiantoday.co.kr/")],
     "money": [("연합뉴스", "https://www.yna.co.kr/economy/all"),
@@ -195,6 +209,24 @@ def scan(corner, src, page, dates, limit):
     return out
 
 
+RECENT_DAYS = 3
+
+
+def recent_urls(today):
+    """최근 며칠 신문에 실린 기사 주소(오늘 신문 제외)."""
+    ed_dir = Path(__file__).resolve().parent.parent / "editions"
+    out = set()
+    for k in range(1, RECENT_DAYS + 1):
+        p = ed_dir / f"{(today - timedelta(days=k)).isoformat()}.json"
+        try:
+            ed = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        its = [ed.get("lead"), ed.get("good")] + [i for s in ed.get("sections") or [] for i in s.get("items") or []]
+        out |= {i.get("url") for i in its if isinstance(i, dict) and i.get("url")}
+    return out
+
+
 def main():
     args = sys.argv[1:]
     days, limit, corners = 2, 20, []
@@ -214,7 +246,7 @@ def main():
     today = datetime.now(KST).date()
     dates = {(today - timedelta(days=k)).strftime("%Y%m%d") for k in range(days + 1)}
     jobs = [(c, s, u) for c in corners for s, u in PAGES[c]]
-    seen = set()
+    seen, used, skipped = set(), recent_urls(today), 0
     with ThreadPoolExecutor(max_workers=8) as ex:
         for lines in ex.map(lambda j: scan(*j, dates, limit), jobs):
             for ln in lines:
@@ -223,7 +255,12 @@ def main():
                 if key in seen:
                     continue
                 seen.add(key)
+                if url in used:
+                    skipped += 1
+                    continue
                 print(ln)
+    if skipped:
+        print(f"(최근 {RECENT_DAYS}일 신문에 이미 실린 기사 {skipped}개는 뺐어요)")
 
 
 if __name__ == "__main__":

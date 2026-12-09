@@ -8,7 +8,7 @@
 <meta name="description" content="바빠도, 관심 없어도 5분이면 세상 돌아가는 게 보이는 아침 한 장 신문">
 <meta property="og:type" content="website">
 <meta property="og:title" content="오분뉴스 — 5분이면 읽는 아침 신문">
-<meta property="og:description" content="바빠도, 관심 없어도 5분이면 세상 돌아가는 게 보입니다. 매일 아침 8시 발행.">
+<meta property="og:description" content="바빠도, 관심 없어도 5분이면 세상 돌아가는 게 보입니다. 매일 아침 7시 발행.">
 <meta property="og:url" content="https://5minnews.github.io/">
 <link rel="manifest" href="manifest.webmanifest">
 <script>/* 설치 가능 신호는 페이지 초반에 올 수 있어 미리 받아 둔다(앱으로 설치 버튼용) */window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;window.dispatchEvent(new Event("5min-installable"));});</script>
@@ -142,6 +142,7 @@ footer{font-size:13px;color:var(--soft);margin-top:16px;display:grid;gap:4px}
 .apop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:0}
 .apop[hidden]{display:none}
 .apop [hidden]{display:none!important}
+.fol{display:inline-block;font-size:.68em;font-weight:700;line-height:1.5;padding:0 .45em;margin-right:.4em;border:1px solid currentColor;border-radius:4px;vertical-align:.15em;opacity:.7;letter-spacing:0}
 .apop .pop{background:var(--paper);color:var(--ink);width:min(520px,100%);max-height:90vh;overflow:auto;padding:22px 20px 18px;border-top:4px solid var(--red);box-shadow:0 -8px 30px rgba(0,0,0,.25)}
 .apop h2{margin:0 0 10px;font-size:21px;font-weight:900}
 .apop p,.apop li{font-size:16px;line-height:1.6;margin:0 0 8px}
@@ -332,7 +333,7 @@ body[data-v=c] .apop .x{border-radius:10px;font-weight:600}
   <small id="pickNote" class="pnote" aria-live="polite" hidden></small>
 </div>
 <div class="sheet">
-  <div class="top"><span id="dateLine">오늘의 신문</span><span>아침 8시 발행</span></div>
+  <div class="top"><span id="dateLine">오늘의 신문</span><span>아침 7시 발행</span></div>
   <header class="mast">
     <div class="vname">오분뉴스</div>
     <div class="name">
@@ -362,7 +363,7 @@ body[data-v=c] .apop .x{border-radius:10px;font-weight:600}
   </footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<div class="apop" id="alarmPop" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="alarmTitle"><h2 id="alarmTitle">🔔 아침 8시 알림 받기</h2><div id="alarmBody"></div><div class="acts" id="alarmActs"></div></div></div>
+<div class="apop" id="alarmPop" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="alarmTitle"><h2 id="alarmTitle">🔔 아침 7시 알림 받기</h2><div id="alarmBody"></div><div class="acts" id="alarmActs"></div></div></div>
 <div class="apop" id="sharePop" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="shareTitle"><h2 id="shareTitle">💌 친구에게 오분뉴스 소개하기</h2><p>카톡 친구나 단톡방에 오분뉴스를 소개해 주세요. 친구가 링크를 누르면 바로 오분뉴스 채널을 추가할 수 있어요.</p><div class="msg" id="shareMsg"></div><div class="acts"><button type="button" class="go kakao" id="shareKakao" hidden>💬 카카오톡으로 보내기</button><button type="button" class="go" id="shareGo" hidden>다른 앱으로 공유</button><button type="button" class="go" id="shareCopy">소개 글 복사</button><button type="button" class="x" id="shareClose">닫기</button></div></div></div>
 <script>
 {
@@ -464,17 +465,18 @@ const render = ed => {
   $("oldBox").innerHTML = isLatest ? "" : `<div class="old"><span>${esc(longDate(ed.date))} 신문을 보고 있어요</span><button type="button" id="toLatest">오늘 신문 보기</button></div>`;
   if (!isLatest) $("toLatest").addEventListener("click", () => go(dates[0]));
 
+  const fol = it => it && it.follow ? `<span class="fol">이어서</span>` : "";  // 어제 실린 소식의 후속
   const src = it => `<span class="go">${esc(it.src)}${it.d ? " · " + esc(shortDate(it.d)) : ""} →</span>`;
   const L = ed.lead;
-  let html = `<article class="lead" id="s-lead" data-k="lead"><span class="kicker">오늘의 1면</span><h2>${esc(L.t)}</h2><p class="sum">${esc(L.s)}</p>` +
+  let html = `<article class="lead" id="s-lead" data-k="lead"><span class="kicker">오늘의 1면</span><h2>${fol(L)}${esc(L.t)}</h2><p class="sum">${esc(L.s)}</p>` +
     (L.why ? `<p class="why"><b>왜 중요해?</b> ${esc(L.why)}</p>` : "") +
     `<a class="more" href="${safeUrl(L.url)}" target="_blank" rel="noopener">${esc(L.src)} 기사 자세히 보기 →</a></article>`;
   html += `<div class="cols">` + secs.map(sec =>
     `<section id="s-${esc(sec.id)}"><h3>${esc(sec.name)} <small>${esc(sec.note)}</small></h3><ol>` +
-    sec.items.map((it,i) => `<li class="item${i >= SHOW ? " extra" : ""}"${i < SHOW ? ` data-k="${esc(sec.id)}-${i}"` : " hidden"}><span class="no">${i+1}</span><a href="${safeUrl(it.url)}" target="_blank" rel="noopener"><h4>${esc(it.t)}</h4><p>${esc(it.s)} ${src(it)}</p></a></li>`).join("") +
+    sec.items.map((it,i) => `<li class="item${i >= SHOW ? " extra" : ""}"${i < SHOW ? ` data-k="${esc(sec.id)}-${i}"` : " hidden"}><span class="no">${i+1}</span><a href="${safeUrl(it.url)}" target="_blank" rel="noopener"><h4>${fol(it)}${esc(it.t)}</h4><p>${esc(it.s)} ${src(it)}</p></a></li>`).join("") +
     `</ol>` + (sec.items.length > SHOW ? `<button type="button" class="moreb" aria-expanded="false" data-n="${sec.items.length - SHOW}">${moreLabel(sec.items.length - SHOW)}</button>` : "") +
     `</section>`).join("") + `</div>`;
-  if (ed.good) html += `<aside class="good" id="s-good" data-k="good"><span class="lab">오늘의 좋은 소식</span><a href="${safeUrl(ed.good.url)}" target="_blank" rel="noopener"><h4>${esc(ed.good.t)}</h4><p>${esc(ed.good.s)} ${src(ed.good)}</p></a></aside>`;
+  if (ed.good) html += `<aside class="good" id="s-good" data-k="good"><span class="lab">오늘의 좋은 소식</span><a href="${safeUrl(ed.good.url)}" target="_blank" rel="noopener"><h4>${fol(ed.good)}${esc(ed.good.t)}</h4><p>${esc(ed.good.s)} ${src(ed.good)}</p></a></aside>`;
   if (ed.word) html += `<aside class="word" id="s-word"><span class="lab">오늘의 교양 한 단어</span><h3>${esc(ed.word.w)}</h3><p>${esc(ed.word.d)}</p></aside>`;
   html += `<div class="end" id="end"><button class="done" id="done" type="button">오늘 신문 다 읽었어요</button><div class="stamp" aria-live="polite">완독<small>${esc(shortDate(ed.date))}</small></div><p class="streak" id="streak"></p></div>`;
   $("paper").innerHTML = html;
@@ -502,7 +504,7 @@ const render = ed => {
     const days = store.get("5min-done", []).map(dayNum).sort((a,b)=>b-a);
     let run = 0, c = dayNum(ed.date);
     for (const d of days) { if (d === c) { run++; c--; } else if (d < c) break; }
-    $("streak").textContent = run > 1 ? `${run}일 연속 완독 중이에요. 내일 아침 8시에 또 만나요.` : "오늘 몫 끝! 내일 아침 8시에 또 만나요.";
+    $("streak").textContent = run > 1 ? `${run}일 연속 완독 중이에요. 내일 아침 7시에 또 만나요.` : "오늘 몫 끝! 내일 아침 7시에 또 만나요.";
   };
   if (store.get("5min-done", []).includes(ed.date)) { $("end").classList.add("on"); showStreak(); }
   $("done").addEventListener("click", () => {
@@ -574,7 +576,7 @@ const KAKAO_JS_KEY = "4f3f785d59c66120e1494946f30010b9";
     const site = location.origin + location.pathname;
     const head = (document.querySelector(".lead h2")?.textContent || "").trim();
     return "아침마다 5분이면 끝나는 뉴스, 오분뉴스 ☕\n"
-      + "오늘 꼭 알아야 할 소식만 한 장에 모아서 매일 아침 8시에 보내 줘요.\n"
+      + "오늘 꼭 알아야 할 소식만 한 장에 모아서 매일 아침 7시에 보내 줘요.\n"
       + (head ? `\n오늘의 1면: ${head}\n` : "")
       + `\n📰 오늘 신문 보기\n${site}\n`
       + `\n💬 카톡 채널 추가하고 매일 받기\n${CHANNEL_ADD}`;
@@ -607,7 +609,7 @@ const KAKAO_JS_KEY = "4f3f785d59c66120e1494946f30010b9";
       objectType: "feed",
       content: {
         title: "오분뉴스 · 아침 5분이면 끝나는 뉴스 ☕",
-        description: head ? `오늘의 1면: ${head}` : "오늘 꼭 알아야 할 소식만 한 장에. 매일 아침 8시.",
+        description: head ? `오늘의 1면: ${head}` : "오늘 꼭 알아야 할 소식만 한 장에. 매일 아침 7시.",
         imageUrl: site + "icons/share-card.jpg", imageWidth: 800, imageHeight: 400,
         link: { mobileWebUrl: site, webUrl: site }
       },
@@ -667,7 +669,7 @@ const KAKAO_JS_KEY = "4f3f785d59c66120e1494946f30010b9";
   window.__install = { can: () => !!deferred && !isApp(), run: install };
 }
 
-/* 아침 8시 알림(웹 푸시, OneSignal). 앱 ID를 넣기 전에는 버튼이 보이지 않는다. */
+/* 아침 7시 알림(웹 푸시, OneSignal). 앱 ID를 넣기 전에는 버튼이 보이지 않는다. */
 const ONESIGNAL_APP_ID = "923ed4fa-95e4-4125-95c1-ee077c765988";
 if (ONESIGNAL_APP_ID) {
   const ua = navigator.userAgent;
@@ -690,7 +692,7 @@ if (ONESIGNAL_APP_ID) {
         serviceWorkerParam: { scope: "/push/onesignal/" }
       });
       if (OneSignal.User.PushSubscription.optedIn) markOn();
-      OneSignal.User.PushSubscription.addEventListener("change", e => { if (e.current.optedIn) { markOn(); toast("내일 아침 8시에 알려 드릴게요 ☕"); track("alarm-on", "알림 켜짐(구독)"); if (window.__install?.can()) setTimeout(() => toast("원하면 위쪽 '📲 앱으로 설치'로 홈 화면에 오분뉴스를 둘 수 있어요"), 3500); } else if (e.previous && e.previous.optedIn) markOff(); });
+      OneSignal.User.PushSubscription.addEventListener("change", e => { if (e.current.optedIn) { markOn(); toast("내일 아침 7시에 알려 드릴게요 ☕"); track("alarm-on", "알림 켜짐(구독)"); if (window.__install?.can()) setTimeout(() => toast("원하면 위쪽 '📲 앱으로 설치'로 홈 화면에 오분뉴스를 둘 수 있어요"), 3500); } else if (e.previous && e.previous.optedIn) markOff(); });
     });
   }
   let on = false;
@@ -713,7 +715,7 @@ if (ONESIGNAL_APP_ID) {
       body = `<p>아이폰은 <b>홈 화면에 오분뉴스를 한 번만 추가</b>하면 알림을 받을 수 있어요.<br><small>애플 규칙이라 버튼 하나로 끝낼 수는 없어요. 딱 3단계예요.${br ? ` 지금 쓰는 <b>${br}</b>에서 그대로 하면 돼요.` : ""}</small></p><ol><li>${step1}</li><li><b>홈 화면에 추가</b> → <b>추가</b><br><small>목록에 안 보이면 아래로 내려 찾아 주세요</small></li><li>홈 화면의 <b>오분뉴스</b> 아이콘을 열면 알림 창이 <b>바로 떠요</b> → <b>허용</b></li></ol><small>홈 화면 아이콘은 브라우저와 따로, 앱처럼 열려요.</small>`;
     } else if (on) {
       const canInstall = window.__install?.can();
-      body = `<p>알림이 켜져 있어요 ✓<br>매일 아침 8시에 오늘의 1면을 알려 드릴게요.</p>` + (canInstall ? `<small>원하면 오분뉴스를 앱으로 설치해 홈 화면 아이콘으로 바로 열 수 있어요(선택).</small>` : "") + `<small>그만 받고 싶으면 '알림 끄기'를 누르세요. 언제든 다시 켤 수 있어요.</small>`;
+      body = `<p>알림이 켜져 있어요 ✓<br>매일 아침 7시에 오늘의 1면을 알려 드릴게요.</p>` + (canInstall ? `<small>원하면 오분뉴스를 앱으로 설치해 홈 화면 아이콘으로 바로 열 수 있어요(선택).</small>` : "") + `<small>그만 받고 싶으면 '알림 끄기'를 누르세요. 언제든 다시 켤 수 있어요.</small>`;
       acts = (canInstall ? `<button type="button" class="go" id="alarmInstall">📲 앱으로 설치</button>` : "") + `<button type="button" class="x" id="alarmOff">🔕 알림 끄기</button>`;
     } else if (!("Notification" in window)) {
       body = isIOS
@@ -722,7 +724,7 @@ if (ONESIGNAL_APP_ID) {
     } else if (Notification.permission === "denied") {
       body = `<p>이 사이트 알림이 꺼져 있어요.</p><ol><li>주소창 왼쪽 <b>설정 아이콘</b>(또는 ⋮ → 설정 → 사이트 설정)을 눌러요</li><li><b>알림</b>을 <b>허용</b>으로 바꿔요</li><li>이 화면을 새로 고쳐요</li></ol>`;
     } else {
-      body = `<p>아래 버튼을 누르고 <b>'허용'</b>을 선택하면 매일 아침 8시에 오늘의 1면을 알려 드려요.</p><small>그만 받고 싶으면 언제든 '🔔 알림 켜짐' 버튼을 눌러 끌 수 있어요.</small>`;
+      body = `<p>아래 버튼을 누르고 <b>'허용'</b>을 선택하면 매일 아침 7시에 오늘의 1면을 알려 드려요.</p><small>그만 받고 싶으면 언제든 '🔔 알림 켜짐' 버튼을 눌러 끌 수 있어요.</small>`;
       acts = `<button type="button" class="go" id="alarmGo">🔔 알림 켜기</button>`;
     }
     $("alarmBody").innerHTML = body;

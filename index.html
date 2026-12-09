@@ -134,7 +134,8 @@ li.item:first-child{border-top:0}
 .nav button{min-height:44px;padding:0 14px;border:1px solid var(--rule);background:transparent;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
 .nav button:disabled{opacity:.35;cursor:default}
 .arch{margin-top:12px}
-.elsewhere{margin-top:16px;font-size:14px;color:var(--soft);line-height:1.7}
+.elsewhere{margin-top:16px;font-size:16px;color:var(--soft);line-height:1.7;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.elsewhere svg{width:1.3em;height:1.3em;flex:none}
 .elsewhere a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .arch summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .arch ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(9em,1fr));gap:4px}
@@ -358,11 +359,10 @@ body[data-v=c] .apop .x{border-radius:10px;font-weight:600}
   </div>
   <details class="arch" id="arch" hidden><summary>지난 신문 모아 보기 (90일 보관)</summary><ul id="archList"></ul></details>
 
-  <p class="elsewhere">📱 인스타그램으로도 볼 수 있어요: <a id="igLink" href="https://www.instagram.com/5min__news/" target="_blank" rel="noopener">@5min__news</a></p>
+  <p class="elsewhere"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FEDA75"/><stop offset=".35" stop-color="#FA7E1E"/><stop offset=".6" stop-color="#D62976"/><stop offset=".85" stop-color="#962FBF"/><stop offset="1" stop-color="#4F5BD5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igG)"/><rect x="6" y="6" width="12" height="12" rx="6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff"/></svg>인스타그램으로도 볼 수 있어요: <a id="igLink" href="https://www.instagram.com/5min__news/" target="_blank" rel="noopener">@5min__news</a></p>
   <footer>
     <span>기사는 원문을 옮기지 않고 오분뉴스가 직접 요약했습니다. 제목을 누르면 한국어 원문 기사로 이동합니다.</span>
     <span>지난 신문은 90일 동안 보관됩니다.</span>
-    <span>방문 통계는 쿠키 없이, 개인을 알아볼 수 없는 방식(GoatCounter)으로 셉니다.</span>
   </footer>
 </div>
 <div class="toast" id="toast" role="status"></div>

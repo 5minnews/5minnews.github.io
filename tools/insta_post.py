@@ -2,6 +2,9 @@
 """오분뉴스 인스타그램 카드뉴스(캐러셀) 자동 게시.
 사용: python3 tools/insta_post.py 2026-12-10            # 실제 게시
       python3 tools/insta_post.py 2026-12-10 --dry-run  # 게시 없이 글·이미지 주소만 확인
+      python3 tools/insta_post.py 2026-12-10 --reel 영상.mp4 [--dry-run]   # 릴스 게시(2026-12-09 추가)
+- 릴스는 영상 파일을 사이트에 올리지 않고 메타 서버로 바로 올린다(resumable upload: rupload.facebook.com).
+  기록은 sns/날짜/reel_posted.txt(같은 날 두 번 안 올림).
 필요한 비밀값(GitHub Secrets, 사용자가 직접 넣음): IG_USER_ID, IG_ACCESS_TOKEN
 - 메타 '통합 로그인(Unified login)' + 시스템 사용자 토큰(만료 없음)이면 graph.facebook.com,
   예전 'Instagram 로그인' 토큰이면 graph.instagram.com 을 쓴다. 어느 쪽인지 시작할 때 자동으로 알아낸다(IG_API_BASE로 고정 가능).
@@ -37,6 +40,79 @@ def caption(ed):
     return text[:2100]  # 인스타 글자 한도(2,200자) 안
 
 
+def reel_caption(ed):
+    d = date.fromisoformat(ed["date"])
+    sec = {s.get("id", s["name"]): s for s in ed["sections"]}
+    lines = [f"☕ {d.month}월 {d.day}일 {WD[d.weekday()]}요일, 출근 전 1분 뉴스", "",
+             f"📰 1면 — {ed['lead']['t']}"]
+    for key, ic, nm in (("money", "💰", "경제"), ("world", "🌍", "세계"), ("korea", "🏠", "국내"), ("hot", "🔥", "핫이슈")):
+        if key in sec:
+            lines.append(f"{ic} {nm} — {sec[key]['items'][0]['t']}")
+    lines += ["", "나머지 기사·원문 링크·매일 아침 7시 알림은 프로필 링크(5minnews.github.io)에서!",
+              "", TAGS + " #출근길뉴스"]
+    return "\n".join(lines)[:2100]
+
+
+def post_reel(day, ed, video, dry):
+    cap = reel_caption(ed)
+    size = Path(video).stat().st_size
+    if dry:
+        print(f"[시험] 릴스 글:\n{cap}\n\n[시험] 영상: {video} ({size / 1e6:.1f}MB)")
+        uid, token = os.environ.get("IG_USER_ID", "").strip(), os.environ.get("IG_ACCESS_TOKEN", "").strip()
+        if uid and token:
+            pick_api(uid, token)
+        else:
+            print("[시험] Secrets가 없어 토큰 확인은 건너뜀")
+        return
+    rec = ROOT / "sns" / day / "reel_posted.txt"
+    if rec.exists():
+        print(f"{day} 릴스는 이미 올렸어요(reel_posted.txt). 건너뜀.")
+        return
+    if not 1e5 < size < 300e6:
+        sys.exit(f"영상 크기가 이상해요({size} 바이트)")
+    uid, token = os.environ.get("IG_USER_ID", "").strip(), os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if not uid or not token:
+        sys.exit("GitHub Secrets에 IG_USER_ID, IG_ACCESS_TOKEN을 넣어 주세요")
+    pick_api(uid, token)
+    # 1) 릴스 상자 만들기(파일은 뒤에서 직접 올림). 표지는 영상 1초 지점(첫 장면 '출근 전 1분 뉴스')
+    #    AI 정보 레이블(is_ai_generated): 메타 규정상 사실적인 AI 음성은 밝혀야 하고, 안 밝히면 추천 노출이 제한될 수 있음
+    #    (2026-12-09 판단). 혹시 이 값을 안 받아 주면 레이블 없이 한 번 더 시도하고 경고를 남긴다.
+    base = {"media_type": "REELS", "upload_type": "resumable", "caption": cap, "thumb_offset": "1000"}
+    r = call("POST", f"{uid}/media", dict(base, is_ai_generated="true"), token, soft=True)
+    if "_error" in r:
+        print(f"::warning::AI 레이블을 붙이지 못했어요({r['_error'][:150]}) — 레이블 없이 올립니다. 앱에서 직접 'AI 정보'를 켜 주세요")
+        r = call("POST", f"{uid}/media", base, token)
+    cid, uri = r["id"], r.get("uri")
+    if not uri:
+        sys.exit("릴스 올릴 주소(uri)를 받지 못했어요")
+    # 2) 영상 올리기(토큰은 헤더로만)
+    req = urllib.request.Request(uri, data=Path(video).read_bytes(), method="POST", headers={
+        "Authorization": f"OAuth {token}", "offset": "0", "file_size": str(size)})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as resp:
+            up = json.loads(resp.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        sys.exit(f"릴스 영상 올리기 실패({e.code}): {e.read().decode('utf-8', 'replace')[:300]}")
+    if not up.get("success", True):
+        sys.exit(f"릴스 영상 올리기 실패: {str(up)[:300]}")
+    print("영상 올림, 인스타가 처리하는 중…")
+    # 3) 처리 끝날 때까지(최대 10분)
+    for _ in range(40):
+        st = call("GET", cid, {"fields": "status_code,status"}, token)
+        if st.get("status_code") == "FINISHED":
+            break
+        if st.get("status_code") in ("ERROR", "EXPIRED"):
+            sys.exit(f"릴스 처리 실패: {st.get('status_code')} {st.get('status', '')}")
+        time.sleep(15)
+    else:
+        sys.exit("릴스 처리가 10분 안에 끝나지 않았어요")
+    mid = call("POST", f"{uid}/media_publish", {"creation_id": cid}, token)["id"]
+    link = call("GET", mid, {"fields": "permalink"}, token).get("permalink", "")
+    rec.parent.mkdir(parents=True, exist_ok=True)
+    rec.write_text(f"{mid}\n{link}\n", encoding="utf-8")
+    print(f"릴스 게시 완료: {link or mid}")
+
+
 def pick_api(uid, token):
     """토큰이 통하는 주소를 고른다(계정 조회가 되는 쪽)."""
     global API
@@ -53,7 +129,7 @@ def pick_api(uid, token):
     sys.exit("토큰이나 IG_USER_ID가 맞지 않아요(계정 조회 실패). GitHub Secrets 값을 확인해 주세요")
 
 
-def call(method, path, params, token):
+def call(method, path, params, token, soft=False):
     data = urllib.parse.urlencode(params).encode() if method == "POST" else None
     url = API + path + ("" if method == "POST" else "?" + urllib.parse.urlencode(params))
     req = urllib.request.Request(url, data=data, method=method, headers={"Authorization": f"Bearer {token}"})
@@ -66,6 +142,8 @@ def call(method, path, params, token):
             msg = json.loads(body).get("error", {}).get("message", body)
         except ValueError:
             msg = body
+        if soft:
+            return {"_error": msg}
         sys.exit(f"인스타 API 오류({e.code}) {path}: {msg[:300]}")
 
 
@@ -85,6 +163,8 @@ def main():
         sys.exit(__doc__)
     day, dry = sys.argv[1], "--dry-run" in sys.argv
     ed = json.loads((ROOT / "editions" / f"{day}.json").read_text(encoding="utf-8"))
+    if "--reel" in sys.argv:
+        return post_reel(day, ed, sys.argv[sys.argv.index("--reel") + 1], dry)
     imgs = sorted((ROOT / "sns" / day).glob("card_*.jpg"))
     if not 2 <= len(imgs) <= 10:
         sys.exit(f"카드 이미지가 {len(imgs)}장이에요(2~10장이어야 함): sns/{day}/")

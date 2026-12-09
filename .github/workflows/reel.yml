@@ -115,6 +115,8 @@ jobs:
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          # 파일 직접 올리기가 거부되면 바로 위 단계에서 올린 릴리스 첨부(공개 주소)로 넘긴다(2026-12-10 보완)
+          REEL_URL: https://github.com/${{ github.repository }}/releases/download/reel-${{ steps.d.outputs.day }}/reel_${{ steps.d.outputs.day }}.mp4
         run: python3 tools/insta_post.py "${{ steps.d.outputs.day }}" --reel "${{ runner.temp }}/reel/reel.mp4"
 
       - name: 게시 기록 남기기(같은 날 두 번 안 올리게)

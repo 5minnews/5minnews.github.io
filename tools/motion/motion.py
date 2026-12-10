@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """오분뉴스 무음 모션 그래픽 릴스 시안(2026-12-10): 신문 JSON → 목소리 없이 글 상자·움직임으로 전하는 세로 영상.
 - 목소리·Gemini 호출 없음. 화면 글만으로 이해되게(소리 끄고 넘기는 사람 기준).
-- 구성(2026-12-10 사용자 결정): 오프닝 → '출근 전 알아 두면 좋은 5가지'(1/5~5/5) → 끝 장면.
+- 구성(2026-12-10 사용자 결정): 오프닝 '출근 전 1분, 오늘 쓸모 있는 5가지' → 기사 5개(1/5~5/5) → 끝 장면.
   5개는 아침 편집자(클로드)가 직장인에게 쓸모 있고 궁금한 기사로 골라 신문 JSON "reel" 에 적는다
   ([{"pick": "lead" | "money.2" ..., "hook": "짧은 머리말(선택)"}]). 없으면 1면·경제·국내·핫이슈·세계 첫 기사.
-- 2026-12-11부터: 기사에 "me"(💼 나한테는?)가 있으면 요약 밑에 빨간 '나한테는?' 상자로 함께 보여 준다(자리가 없으면 요약을 다 읽은 뒤 그 자리에).
+- 2026-12-11부터: 기사에 "me"(💼 나한테는?)가 있으면 요약 밑에 빨간 '나한테는?' 상자로 늘 한 화면에 함께 보여 준다(자리가 모자라면 글자를 조금씩 줄임, 12/10 사용자).
 - 설명은 2~3줄: 기사 요약 전체(1면은 요약 앞 2문장, '왜 중요해?'는 안 넣음 — 12/10 사용자).
-- 제호는 영상 시작과 함께 바로 찍힌다(곡을 첫 강박 0.12초 앞에서 시작). 움직임은 0.6초 안팎으로 느긋하게.
+- 첫 화면(12/10 사용자 결정, 시안 A): 굵은 고딕 제목 + 차오르는 60초 눈금. '오분뉴스'는 5분짜리로 오해받아 첫 화면엔 안 쓴다.
+  영상 시작과 함께 바로 보인다(곡을 첫 강박 0.12초 앞에서 시작). 움직임은 0.6초 안팎으로 느긋하게.
+- 길이는 60초 안팎: 61초를 넘으면 읽는 속도를 최대 12글자/초까지 조금씩 올린다.
 - 글이 머무는 시간 = 읽는 속도(CPS 글자/초) 기준. 장면 길이는 음악 박자(112BPM)에 맞춰 반올림.
 - 기사 문장 속 숫자 낱말은 형광펜으로 그어 준다.
 - 음악: ../reel/music/theme_H.wav(H 코퍼릿 팝, 123.7BPM) + theme_H.json(hit·bed·sting). MOTION_THEME=A 면 예전 A곡.
@@ -29,6 +31,7 @@ TJ = json.loads(THEME_JSON.read_text())
 BEAT = 60 / float(TJ.get("bpm", 112))
 W, H, FPS = 1080, 1920, 30
 CPS = float(os.environ.get("MOTION_CPS", 10))  # 읽는 속도(공백 뺀 글자/초). 12/10 사용자: 다 읽고 기다리는 느낌 → 9에서 10으로
+MAX_SEC = 61.0  # 영상 길이 목표(첫 화면 '출근 전 1분')
 BG = (0xEF, 0xE6, 0xD2)
 PAPER = (0xFF, 0xFC, 0xF4)
 INK = (0x1B, 0x18, 0x14)
@@ -81,6 +84,56 @@ def F(kind, size):
     return _fc[k]
 
 
+# 글꼴에 없는 글자(주로 한자: Pretendard 에는 한자가 없어 네모로 나옴)는 보충 글꼴로 한 글자씩 바꿔 그린다(12/10).
+# fonts/NotoSansKR-Hanja.ttf.gz = Noto Sans KR(OFL) 굵기 800에서 Pretendard 에 없는 한자·기호만 남긴 것.
+_HANJA = gzip.decompress((HERE / "fonts" / "NotoSansKR-Hanja.ttf.gz").read_bytes())
+_fb, _has = {}, {}
+
+
+def has(font, ch):
+    """글꼴에 이 글자가 있는지: '없는 글자' 그림과 똑같이 그려지면 없는 것."""
+    k = (font.getname(), ch)
+    if k not in _has:
+        def pic(c):
+            m = font.getmask(c)
+            return m.size, bytes(m)
+        _has[k] = ch.isspace() or pic(ch) != pic("\U0010FFFF")
+    return _has[k]
+
+
+def runs(text, font):
+    """[(글자들, 쓸 글꼴)]. 어느 글꼴에도 없는 글자(이모지 등)는 네모 대신 뺀다."""
+    size = font.size
+    if size not in _fb:
+        _fb[size] = [ImageFont.truetype(io.BytesIO(_HANJA), size), F("Bold", size), F("serif", size)]
+    out = []
+    for ch in text:
+        f = next((g for g in [font] + _fb[size] if has(g, ch)), None)
+        if f is None:
+            if ch not in _warned:
+                _warned.add(ch)
+                print(f"글꼴에 없는 글자라 뺐어요: {ch!r}", file=sys.stderr)
+            continue
+        if out and out[-1][1] is f:
+            out[-1][0] += ch
+        else:
+            out.append([ch, f])
+    return out
+
+
+_warned = set()
+
+
+def tlen(text, font):
+    return sum(f.getlength(t) for t, f in runs(text, font))
+
+
+def dtext(d, x, y, text, font, fill):
+    for t, f in runs(text, font):
+        d.text((x, y), t, font=f, fill=fill, anchor="ls")
+        x += f.getlength(t)
+
+
 # ---------- 움직임 ----------
 def clamp(p):
     return 0.0 if p < 0 else 1.0 if p > 1 else p
@@ -107,7 +160,7 @@ def fade(im, a):
 def wrap(text, font, maxw):
     lines, cur = [], []
     for w in text.split():
-        if cur and font.getlength(" ".join(cur + [w])) > maxw:
+        if cur and tlen(" ".join(cur + [w]), font) > maxw:
             lines.append(cur)
             cur = [w]
         else:
@@ -136,7 +189,7 @@ def text_img(text, font, maxw, color, lh, balance=True, marks=True):
     """글을 투명 그림으로. 숫자가 든 낱말의 자리(형광펜용)도 돌려준다."""
     lines = (wrap_balanced if balance else wrap)(text, font, maxw)
     sp = font.getlength(" ")
-    width = int(max(font.getlength(" ".join(l)) for l in lines)) + 4
+    width = int(max(tlen(" ".join(l), font) for l in lines)) + 4
     im = Image.new("RGBA", (width, lh * len(lines)), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     size = font.size
@@ -145,8 +198,8 @@ def text_img(text, font, maxw, color, lh, balance=True, marks=True):
         x, base = 0.0, i * lh + lh * 0.5 + size * 0.36
         run = None
         for w in l:
-            wl = font.getlength(w)
-            d.text((x, base), w, font=font, fill=color, anchor="ls")
+            wl = tlen(w, font)
+            dtext(d, x, base, w, font, color)
             if marks and NUM.search(w):
                 run = [run[0], x + wl] if run else [x, x + wl]
             elif run:
@@ -255,6 +308,116 @@ class Line:  # 그어지는 선
             ImageDraw.Draw(fr).rectangle([a + off[0], y + off[1], b + off[0], y + th + off[1]], fill=color)
 
 
+def bump(t, beats, amt=0.05, dur=0.34):  # 박자에 맞춰 살짝 커졌다 돌아오는 배율
+    return 1 + sum(amt * math.sin(math.pi * (t - b) / dur) for b in beats if 0 <= t - b < dur)
+
+
+class Rise:
+    """첫 화면 제목: 글자가 하나씩 줄 아래에서 밀려 올라오고(창 밖은 잘림), 끝날 때 위로 빠진다.
+    roll=True 면 맨 앞 숫자가 1부터 차례로 굴러 그 수에 멈춘다(1→5가지). beats 에 맞춰 살짝 커진다."""
+
+    def __init__(self, text, size, color, x, base, t0, t1, track=0, roll=False, beats=()):
+        f = F("Black", size)
+        self.h, self.b = int(size * (1.25 if "," in text else 1.12)), size * 0.97  # 글 창 높이, 창 안 글 밑선
+        self.x, self.y, self.t0, self.t1, self.beats, self.roll = x, base - self.b, t0, t1, beats, None
+        self.gl, px, pad = [], 6.0, 6
+
+        def glyph(ch):
+            im = Image.new("RGBA", (int(f.getlength(ch)) + 2 * pad, self.h), (0, 0, 0, 0))
+            ImageDraw.Draw(im).text((pad, self.b), ch, font=f, fill=color, anchor="ls")
+            return im
+
+        if roll:
+            m = re.match(r"\d+", text)
+            n, text = int(m.group()), text[m.end():]
+            digs = [glyph(str(k)) for k in range(1, n + 1)]
+            wd = max(g.width for g in digs)
+            self.roll = (digs, wd, n)
+            px += wd - 2 * pad + track
+        for ch in text:
+            self.gl.append((glyph(ch), px - pad))
+            px += f.getlength(ch) + track
+        self.w = int(px) + 12
+
+    def draw(self, fr, t, off=(0, 0)):
+        if t < self.t0 or t >= self.t1 + 0.28:
+            return
+        lay = Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
+        n = len(self.gl) + (1 if self.roll else 0)
+
+        def dy(i):  # i번째 글자의 위아래 자리
+            d = self.h * (1 - e_out(clamp((t - self.t0 - i * 0.04) / 0.5)))
+            if t >= self.t1:
+                d -= self.h * clamp((t - self.t1 - 0.08 * i / max(1, n)) / 0.2) ** 2
+            return int(d)
+
+        k0 = 0
+        if self.roll:
+            digs, wd, last = self.roll
+            v = 1 + (last - 1) * e_out(clamp((t - 0.05) / 0.85))  # 0.9초에 멈춤(표지는 1초 지점 화면)
+            j, q = int(v), v - int(v)
+            up = dy(0) if t >= self.t1 else 0
+            for g, yy in ((digs[j - 1], -q), (digs[min(j, last - 1)], 1 - q)):
+                if abs(yy) < 1 and (yy <= 0 or j < last):
+                    lay.alpha_composite(_shift(g, int(yy * self.h) + up), ((wd - g.width) // 2, 0))
+            k0 = 1
+        for i, (g, gx) in enumerate(self.gl):
+            o = dy(i + k0)
+            if abs(o) < self.h:
+                lay.alpha_composite(_shift(g, o), (max(0, int(gx)), 0))
+        sc = bump(t, self.beats)
+        x, y = self.x, self.y
+        if sc != 1:
+            nw, nh = int(self.w * sc), int(self.h * sc)
+            lay = lay.resize((nw, nh), Image.BICUBIC)
+            x, y = x - (nw - self.w) / 2, y - (nh - self.h) / 2
+        fr.paste(lay, (int(x + off[0]), int(y + off[1])), lay)
+
+
+def _shift(im, dy):  # 같은 크기 창 안에서 위아래로 민 그림
+    if dy == 0:
+        return im
+    o = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    o.paste(im, (0, dy))
+    return o
+
+
+class Ruler:  # 첫 화면의 60초 눈금: t0~t2 동안 왼쪽부터 빨갛게 차오르고, 'NN초' 숫자가 끝을 따라간다
+    def __init__(self, x0, x1, y, t0, t2, t1):
+        self.a = (x0, x1, y, t0, t2, t1)
+
+    def draw(self, fr, t, off=(0, 0)):
+        x0, x1, y, t0, t2, t1 = self.a
+        if t >= t1 + 0.28:
+            return
+        q = clamp((t - t1) / 0.28)
+        p = clamp((t - t0) / (t2 - t0))
+        n, m = x1 - x0, 60  # m: 숫자가 눈금 밖으로 나갈 자리
+        lay = Image.new("RGBA", (n + 2 * m, 150), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        d.rectangle([m, 14, m + n, 19], fill=INK)
+        if p > 0:
+            d.rectangle([m, 14, m + n * p, 19], fill=RED)
+        for i in range(61):
+            x = m + i * (n - 3) / 60
+            near = max(0.0, 1 - abs(i - p * 60) / 2.5) if 0 < p < 1 else 0  # 지나가는 자리의 눈금이 살짝 길어짐
+            d.rectangle([x, 14, x + 3, (54 if i % 5 == 0 else 38) + 14 * near], fill=RED if p > 0 and i <= p * 60 else INK)
+        f, fb = F("Medium", 34), F("Black", 44)
+        lab = f"{round(p * 60)}초"
+        hw = fb.getlength(lab) / 2
+        lx = min(max(m + n * p, m + hw), m + n - hw)
+        if lx - hw > m + 80:
+            d.text((m, 104), "0초", font=f, fill=SOFT, anchor="ls")
+        if lx + hw < m + n - 90:
+            d.text((m + n, 104), "60초", font=f, fill=SOFT, anchor="rs")
+        d.text((lx, 108), lab, font=fb, fill=RED, anchor="ms")
+        if 0 < p < 1:  # 끝을 따라가는 동그란 점
+            hx = m + n * p
+            d.ellipse([hx - 13, 3, hx + 13, 29], fill=RED)
+        lay = fade(lay, 1 - q)
+        fr.paste(lay, (int(x0 - m + off[0]), int(y - 14 - 46 * e_out(q) + off[1])), lay)
+
+
 class Counter:  # 숫자가 올라가는 칸(어제 증시)
     def __init__(self, x, y, label, frm, to, fmt, chg, up, t0, t1):
         self.a = (x, y, label, frm, to, fmt, chg, up, t0, t1)
@@ -354,7 +517,7 @@ def picks(ed):
     return out[:5]
 
 
-def build(ed):
+def build(ed, cps=CPS):
     d = date.fromisoformat(ed["date"])
     sel = picks(ed)
     els, groups = [], []  # groups: (시작, 끝) — 진행 막대
@@ -364,34 +527,40 @@ def build(ed):
         return hit + math.ceil((t - hit) / BEAT - 0.05) * BEAT
 
     # ---- 오프닝 ----
-    t_end = hit + 6 * BEAT  # 제호는 바로 찍히고, '5가지' 문구를 읽을 만큼(약 3초)만
-    tag = text_img(f"출근 전 알아 두면 좋은 {len(sel)}가지", F("Black", 52), 900, PAPER, 76, marks=False)[0]
-    tagb = Image.new("RGBA", (tag.width + 60, 96), RED + (255,))
-    tagb.alpha_composite(tag, (30, 10))
-    els.append(El(tagb, (W - tagb.width) // 2, 600, 0.15, "pop", 0.55, t1=t_end - 0.28))
-    els.append(Line(X0, W - X0, 760, 8, INK, 0.25, 0.7, t_end - 0.28, center=True))
-    els.append(Line(X0, W - X0, 776, 3, INK, 0.35, 0.7, t_end - 0.28, center=True))
-    els.append(Line(X0, W - X0, 1104, 3, INK, 0.35, 0.7, t_end - 0.28, center=True))
-    els.append(Line(X0, W - X0, 1115, 8, INK, 0.25, 0.7, t_end - 0.28, center=True))
-    mast = text_img("오분뉴스", F("serif", 250), 1000, INK, 300, marks=False)[0]
-    els.append(El(mast, (W - mast.width) // 2, 790, max(0.0, hit - 0.12), "stamp", dur=0.2, t1=t_end - 0.28))
+    # 12/10 사용자 결정(시안 A): '출근 전 1분, / 오늘 쓸모 있는 5가지'. 종이 바탕·가장 굵은 고딕, 빨강은 '1분'과 '5가지'만.
+    # '1분'과 헷갈리지 않게 여기엔 '오분뉴스'를 쓰지 않는다(기사 화면 위쪽·끝 장면에는 나옴). 아래 60초 눈금이 차오른다.
+    # 첫 프레임부터 글이 보이고, 1초 안에 다 자리 잡는다(인스타 표지가 1초 지점 화면).
+    t_end = hit + 6 * BEAT  # 약 3초
+    out_t = t_end - 0.28
     w = ed["weather"]
-    dl = f"{d.month}월 {d.day}일 {WD[d.weekday()]}요일 · 서울 {w['label']} {w['lo']}°/{w['hi']}°"
-    dli = text_img(dl, F("Bold", 42), 1000, SOFT, 60, marks=False)[0]
-    els.append(El(dli, (W - dli.width) // 2, 1150, 0.45, "up", 0.5, t1=t_end - 0.28))
-    toc = [f"{k + 1}" for k in range(len(sel))]
-    chips = []
-    for nm in toc:
-        ti = text_img(nm, F("Black", 44), 400, INK, 60, marks=False)[0]
-        c = Image.new("RGBA", (84, 84), (0, 0, 0, 0))
-        ImageDraw.Draw(c).ellipse([0, 0, 83, 83], fill=PAPER, outline=INK, width=4)
-        c.alpha_composite(ti, ((84 - ti.width) // 2, 12))
-        chips.append(c)
-    total = sum(c.width for c in chips) + 18 * (len(chips) - 1)
-    x = (W - total) // 2
-    for k, c in enumerate(chips):
-        els.append(El(c, x, 1260, hit + 0.5 + k * 0.13, "pop", 0.5, t1=t_end - 0.28))
-        x += c.width + 18  # 동그라미 1~5
+    cx, cr = 84, 960  # 제목 왼쪽·오른쪽 끝
+
+    def cover(parts, kind, size, track=0):  # [(글, 색)] 한 줄. 돌려주는 그림의 글 밑선은 size*1.05
+        f = F(kind, size)
+        wide = sum(f.getlength(c) + track for t_, _ in parts for c in t_)
+        im = Image.new("RGBA", (int(wide) + 60, int(size * 1.4)), (0, 0, 0, 0))
+        d_, x_ = ImageDraw.Draw(im), 10.0
+        for t_, col in parts:
+            for ch in t_:
+                d_.text((x_, size * 1.05), ch, font=f, fill=col, anchor="ls")
+                x_ += f.getlength(ch) + track
+        bb = im.getbbox()
+        return im.crop((bb[0], 0, bb[2], im.height))
+
+    def put(parts, kind, size, base, t0, anim, dur, x=cx, track=0, right=False):
+        im = cover(parts, kind, size, track)
+        els.append(El(im, x - (im.width if right else 0), int(base - size * 1.05), t0, anim, dur, t1=out_t))
+
+    put([(f"{d.month}월 {d.day}일 {WD[d.weekday()]}요일", INK)], "Bold", 40, 470, -1, "fade", 0.4)
+    put([(f"서울 {w['label']} {w['lo']}°/{w['hi']}°", SOFT)], "Medium", 40, 470, -1, "fade", 0.4, x=cr, right=True)
+    els.append(Line(cx, cr, 504, 5, INK, -0.3, 0.9, out_t))
+    # 제목: 글자가 차례로 올라오고 '1가지→5가지'로 굴러 1초 안에 자리 잡은 뒤, '1분'·'5가지'가 박자에 맞춰 한 번씩 커진다
+    els.append(Rise("출근 전", 186, INK, cx - 12, 740, -0.3, out_t, -3))
+    els.append(Rise("1분,", 186, RED, cx - 12 + F("Black", 186).getlength("출근 전 ") - 15, 740, -0.18, out_t, -3,
+                    beats=(hit + 2 * BEAT,)))
+    els.append(Rise("오늘 쓸모 있는", 146, INK, cx - 12, 944, -0.2, out_t, -3))
+    els.append(Rise(f"{len(sel)}가지", 300, RED, cx - 18, 1270, -0.15, out_t, -6, roll=True, beats=(hit + 4 * BEAT,)))
+    els.append(Ruler(cx, cr, 1336, 0.2, out_t - 0.25, out_t))
     groups.append((0, t_end))
 
     # ---- 위 머리띠(1면부터 끝 장면 전까지) ----
@@ -423,40 +592,42 @@ def build(ed):
         out.append(Line(X0, W - X0, 490, 6, INK, t0 + 0.15, 0.7))
         y = 530
         # 12/10 사용자 요청: 머리말·제목·설명이 기다림 없이 한꺼번에(1초 안에 차례로, 움직임은 느긋하게) 나온다.
-        # 장면 길이 = 화면 글 전체 글자 수 / CPS + 앞뒤 여유.
+        # 장면 길이 = 화면 글 전체 글자 수 / cps + 앞뒤 여유.
         if hook:  # 머리말(빨간 작은 글씨, 기사 요약에 있는 사실만)
             hki = text_img(hook, F("Black", 56), MAXW, RED, 72, marks=False)[0]
             out.append(El(hki, X0, y, t0 + 0.25, "up", 0.55))
             y += hki.height + 14
-        hl, _, nl = text_img(it["t"], F("serif", 108), MAXW, INK, 146, marks=False)
-        lines = [hl.crop((0, i * 146, hl.width, (i + 1) * 146)) for i in range(nl)]
-        for i, li in enumerate(lines):
-            out.append(El(li, X0, y + i * 146, t0 + 0.35 + i * 0.12, "wipe", 0.6))
-        y += 146 * nl + 44
+        # '나한테는?'이 있으면 제목·요약·나한테는? 이 한 화면에 함께 들어갈 때까지 글자를 조금씩 줄인다(12/10 사용자)
         body = it["s"].strip()
-        bf, blh = (F("Bold", 64), 94) if chars(body) <= 75 else (F("Bold", 58), 86)
-        base, ti, spans = card(body, bf, blh)
+        y0, k = y, 1.0
+        while True:
+            ts, tlh = int(108 * k), int(146 * k)
+            bs, blh = (64, 94) if chars(body) <= 75 else (58, 86)
+            hl, _, nl = text_img(it["t"], F("serif", ts), MAXW, INK, tlh, marks=False)
+            base, ti, spans = card(body, F("Bold", int(bs * k)), int(blh * k))
+            yb = y0 + tlh * nl + int(44 * k)
+            yw = yb + base.height + (64 if it.get("src") else 30)
+            if not why:
+                break
+            wk = min(1.0, k + 0.04)
+            wbase, wti, _ = card(why, F("Bold", int(60 * wk)), int(88 * wk), border=RED, bg=(0xFF, 0xF4, 0xEE), shadow=RED,
+                                 tab="나한테는?", marks=False)
+            if yw + wbase.height <= 1580 or k < 0.67:
+                break
+            k -= 0.03
+        for i in range(nl):
+            li = hl.crop((0, i * tlh, hl.width, (i + 1) * tlh))
+            out.append(El(li, X0, y0 + i * tlh, t0 + 0.35 + i * 0.12, "wipe", 0.6))
         tb = t0 + 0.7
-        body_els = [El(ti, X0, y, tb, "pop", 0.6, base=base, spans=spans, mark_t=tb + 0.8)]
+        out.append(El(ti, X0, yb, tb, "pop", 0.6, base=base, spans=spans, mark_t=tb + 0.8))
         src = it.get("src", "")
         if src:
             si = text_img(f"출처 {src}", F("Bold", 34), 600, SOFT, 48, marks=False)[0]
-            body_els.append(El(si, W - X0 - si.width, y + base.height + 8, tb + 0.4, "fade", 0.5))
-        out.extend(body_els)
-        y += base.height + 64
-        t = tb + 0.6 + (chars(hook) + chars(it["t"]) + chars(body)) / CPS + 0.4
+            out.append(El(si, W - X0 - si.width, yb + base.height + 8, tb + 0.4, "fade", 0.5))
         if why:
-            wbase, wti, wspans = card(why, F("Bold", 60), 88, border=RED, bg=(0xFF, 0xF4, 0xEE), shadow=RED,
-                                      tab="나한테는?", marks=False)
-            if y + wbase.height > 1620:  # 자리가 없으면 다 읽은 뒤 위 상자를 치우고 그 자리에
-                for e in body_els:
-                    e.t1 = t - 0.28
-                y -= base.height + 64
-                tw = t
-            else:  # 자리가 있으면 같이 나온다
-                tw = tb + 0.2
-            out.append(El(wti, X0, y, tw, "pop", base=wbase))
-            t = max(t, tw) + (0.35 + chars(why) / CPS + 0.5 if tw >= t else chars(why) / CPS)
+            out.append(El(wti, X0, yw, tb + 0.25, "pop", 0.6, base=wbase))
+        # 읽는 시간 = 화면 글 전체 글자 수 / CPS
+        t = tb + 0.6 + (chars(hook) + chars(it["t"]) + chars(body) + chars(why or "")) / cps + 0.4
         # 기사 부분(제목 아래)을 남는 자리의 30%만큼 내려 화면 가운데 쪽으로
         bottom = 0
         for e in out:
@@ -661,7 +832,13 @@ def paper_bg():
 def render(ed, out_mp4):
     global _HIT
     _HIT = float(TJ["hit"])
-    els, groups, end0, sting_at, end_t = build(ed)
+    cps = CPS  # 첫 화면에 '1분'을 내걸었으니, 글이 많은 날엔 읽는 속도를 조금씩 올려 60초 안팎으로(최대 12글자/초)
+    while True:
+        els, groups, end0, sting_at, end_t = build(ed, cps)
+        if end_t <= MAX_SEC or cps >= max(CPS, 12):
+            break
+        cps += 0.25
+    print(f"읽는 속도 {cps:g}글자/초, 길이 {end_t:.1f}초" + ("" if end_t <= MAX_SEC else f" — {MAX_SEC:g}초를 넘어요"))
     els = els + _ELS
     groups = sorted(groups + _GROUPS)
     out_mp4 = Path(out_mp4)
@@ -686,9 +863,6 @@ def render(ed, out_mp4):
         t = f / FPS
         fr = bg.copy()
         off = (0, 0)
-        if 0 <= t - _HIT < 0.22:  # 제호 '쾅' 때 화면 살짝 흔들림
-            k = (t - _HIT) / 0.22
-            off = (int(10 * (1 - k) * math.sin(t * 90)), int(8 * (1 - k) * math.cos(t * 77)))
         for e in els:
             e.draw(fr, t, off)
         d = ImageDraw.Draw(fr)  # 진행 막대(맨 위)

@@ -42,6 +42,9 @@ REPEAT_FROM = date(2026, 12, 10)
 REEL_FROM = date(2026, 12, 11)
 REEL_N, HOOK_MAX = 5, 20
 REEL_PICK = re.compile(r"^(lead|good|(world|korea|money|hot)\.[0-3])$")
+# 2026-12-11 신문부터(선택): '💼 나한테는?' 한 줄(me). 직장인 생활에 닿는 영향이 기사에 있을 때만, 신문 전체 최대 5개.
+ME_MAX, ME_LEN = 5, 40
+ME_SECS = ("world", "korea", "money", "hot")  # 1면은 '왜 중요해?'가 같은 역할, 기독교는 독자가 목회자라 뺌
 REPEAT_DAYS = 3        # 며칠 전 신문까지 비교할지
 SIMILAR = 0.33         # 제목(+요약) 글자쌍 겹침 비율. 이 이상이면 '같은 소식'으로 본다
 MAX_FOLLOW = 2         # 새 진전이 있는 후속 기사("follow": true)는 하루 최대 2개
@@ -182,8 +185,45 @@ def check_reel(f, ed, secs):
         if len(hook.strip()) > HOOK_MAX:
             err(f, f"reel {k}번 hook이 길어요({len(hook.strip())}자, {HOOK_MAX}자 이하): {hook}")
     for sid, n in per.items():
-        if n > 2:
-            warn(f, f"reel에 {sid} 코너 기사가 {n}개예요(최대 2개 권장)")
+        # 💼 나한테는?(me)가 붙은 기사는 한 코너에 몰려도 릴스에 넣는다(2026-12-11부터)
+        plain = [r for r in reel if isinstance(r, dict) and str(r.get("pick", "")).startswith(sid + ".")
+                 and not (items.get(sid, [{}] * 4)[int(str(r["pick"]).split(".")[1])] or {}).get("me")]
+        if n > 2 and plain:
+            warn(f, f"reel에 {sid} 코너 기사가 {n}개예요(최대 2개 권장, 나한테는? 기사는 예외)")
+
+
+def check_me(f, ed, secs):
+    """'💼 나한테는?' 한 줄(me): 코너 기사(세계·국내·경제·핫이슈)에만, 40자 이내, 최대 5개. 붙인 기사는 릴스에도 넣는다."""
+    have = []
+    for k in ("lead", "good"):
+        if isinstance(ed.get(k), dict) and ed[k].get("me"):
+            err(f, f"{'1면' if k == 'lead' else '좋은 소식'}에는 me(나한테는?)를 붙이지 않아요" + (" — 1면은 '왜 중요해?'가 같은 역할" if k == "lead" else ""))
+    for s in secs:
+        if not isinstance(s, dict):
+            continue
+        sid = s.get("id")
+        for i, it in enumerate(s.get("items") or []):
+            if not isinstance(it, dict) or "me" not in it:
+                continue
+            me = it.get("me")
+            where = f"{s.get('name', sid)} {i + 1}번"
+            if not isinstance(me, str) or not me.strip():
+                err(f, f"{where} me(나한테는?)가 비어 있어요. 붙일 말이 없으면 me를 빼 주세요")
+                continue
+            if sid not in ME_SECS:
+                err(f, f"{where}: 기독교 코너에는 me(나한테는?)를 붙이지 않아요")
+                continue
+            if len(me.strip()) > ME_LEN:
+                err(f, f"{where} me(나한테는?)가 길어요({len(me.strip())}자, {ME_LEN}자 이하): {me}")
+            have.append(f"{sid}.{i}")
+    if len(have) > ME_MAX:
+        err(f, f"me(나한테는?)가 {len(have)}개예요. 신문 전체에서 {ME_MAX}개까지만(근거가 가장 분명한 것만 남겨 주세요)")
+    reel = ed.get("reel")
+    if isinstance(reel, list):
+        picked = {str(r.get("pick", "")).strip() for r in reel if isinstance(r, dict)}
+        miss = [p for p in have if p not in picked]
+        if miss:
+            warn(f, f"me(나한테는?)가 붙은 기사 {', '.join(miss)}가 reel에 없어요 — 나한테는? 기사는 릴스에 먼저 넣어 주세요")
 
 
 def check_edition(path):
@@ -255,6 +295,7 @@ def check_edition(path):
 
     if ed.get("reel") is not None or ed_date >= REEL_FROM:
         check_reel(f, ed, secs)
+    check_me(f, ed, secs)
 
     urls = [it.get("url") for it in [ed.get("lead"), ed.get("good")] if isinstance(it, dict)]
     urls += [it.get("url") for s in secs if isinstance(s, dict) for it in (s.get("items") or []) if isinstance(it, dict)]

@@ -94,6 +94,10 @@ body.big .sheet{zoom:1.15}
 .lead .sum{font-size:18px;margin:0 0 14px;max-width:60ch}
 .why{border-left:3px solid var(--red);background:var(--tint);padding:10px 14px;margin:0 0 12px;max-width:60ch}
 .why b{color:var(--red)}
+.me{margin:6px 0 0;padding:6px 10px;background:var(--tint);border-radius:6px;font-size:.95em;line-height:1.55}
+.me b{color:var(--red);font-weight:700;margin-right:.2em}
+body[data-v=b] .me{background:color-mix(in srgb,var(--c) 12%,transparent);border-radius:12px} body[data-v=b] .me b{color:var(--ct)}
+body[data-v=c] .me{background:transparent;border-left:2px solid var(--rule);border-radius:0;padding:0 0 0 12px} body[data-v=c] .me b{color:var(--ink)}
 .cols{display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px}
 @media(min-width:880px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols>section:nth-child(odd){border-right:1px solid var(--rule);padding-right:20px;margin-right:-20px}}
 section{padding:16px 0 4px;border-bottom:1px solid var(--rule)}
@@ -478,7 +482,7 @@ const render = ed => {
     `<a class="more" href="${safeUrl(L.url)}" target="_blank" rel="noopener">${esc(L.src)} 기사 자세히 보기 →</a></article>`;
   html += `<div class="cols">` + secs.map(sec =>
     `<section id="s-${esc(sec.id)}"><h3>${esc(sec.name)} <small>${esc(sec.note)}</small></h3><ol>` +
-    sec.items.map((it,i) => `<li class="item${i >= SHOW ? " extra" : ""}"${i < SHOW ? ` data-k="${esc(sec.id)}-${i}"` : " hidden"}><span class="no">${i+1}</span><a href="${safeUrl(it.url)}" target="_blank" rel="noopener"><h4>${fol(it)}${esc(it.t)}</h4><p>${esc(it.s)} ${src(it)}</p></a></li>`).join("") +
+    sec.items.map((it,i) => `<li class="item${i >= SHOW ? " extra" : ""}"${i < SHOW ? ` data-k="${esc(sec.id)}-${i}"` : " hidden"}><span class="no">${i+1}</span><a href="${safeUrl(it.url)}" target="_blank" rel="noopener"><h4>${fol(it)}${esc(it.t)}</h4><p>${esc(it.s)} ${src(it)}</p>${it.me ? `<p class="me"><b>💼 나한테는?</b> ${esc(it.me)}</p>` : ""}</a></li>`).join("") +
     `</ol>` + (sec.items.length > SHOW ? `<button type="button" class="moreb" aria-expanded="false" data-n="${sec.items.length - SHOW}">${moreLabel(sec.items.length - SHOW)}</button>` : "") +
     `</section>`).join("") + `</div>`;
   if (ed.good) html += `<aside class="good" id="s-good" data-k="good"><span class="lab">오늘의 좋은 소식</span><a href="${safeUrl(ed.good.url)}" target="_blank" rel="noopener"><h4>${fol(ed.good)}${esc(ed.good.t)}</h4><p>${esc(ed.good.s)} ${src(ed.good)}</p></a></aside>`;

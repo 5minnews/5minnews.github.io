@@ -5,7 +5,10 @@ name: 인스타 릴스 게시
 # - 수동 실행(Run workflow): 기본은 '시험'(영상만 만들고 게시 안 함). 끝나면 실행 화면 아래 reel-날짜 를 내려받아 확인.
 # - 영상은 저장소에 넣지 않는다(용량). 메타 서버로 바로 올리고, 실제 게시한 영상은 릴리스(reel-날짜)에 7일 보관 → 맥북이 내려받는다.
 #   시험 실행 영상은 Actions 실행 화면에 7일만 남는다.
-# - 비용: 구글 AI 스튜디오(선불) 대본 바꾸기 1번 + 목소리 1번 — 하루 몇십 원. 시험 실행도 같은 비용.
+# - 2026-12-11부터: 목소리 없는 모션 영상 '출근 전 알아 두면 좋은 5가지'(tools/motion/motion.py).
+#   기사 5개는 아침 편집자가 신문 JSON "reel"에 고른 것(없으면 1면·경제·국내·핫이슈·세계 첫 기사).
+#   배경음악은 미리 만든 곡(tools/reel/music/theme_H.wav, 구글 Lyria). 매일 드는 비용 없음(Gemini 키 안 씀).
+#   예전 목소리 릴스(tools/reel/reel.py)는 남겨 두었지만 쓰지 않는다.
 on:
   push:
     branches: [main]
@@ -56,30 +59,25 @@ jobs:
         if: steps.d.outputs.go == '1'
         run: python3 tools/check.py
 
-      - name: 글꼴·도구 준비
+      - name: 도구 준비(글꼴은 tools/motion/fonts 에 들어 있음)
         if: steps.d.outputs.go == '1'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-color-emoji ffmpeg >/dev/null
-          pip install -q pillow
-          google-chrome --version
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q pillow numpy
 
-      - name: 릴스 영상 만들기
+      - name: 릴스 영상 만들기(목소리 없는 모션 영상)
         if: steps.d.outputs.go == '1'
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          REEL_OUT: ${{ runner.temp }}/reel
-        run: python3 tools/reel/reel.py "editions/${{ steps.d.outputs.day }}.json"
+        run: |
+          mkdir -p "$RUNNER_TEMP/reel"
+          python3 tools/motion/motion.py "editions/${{ steps.d.outputs.day }}.json" "$RUNNER_TEMP/reel/reel.mp4"
 
       - name: 확인용 영상 남기기(7일)
         if: always() && steps.d.outputs.go == '1'
         uses: actions/upload-artifact@v4
         with:
           name: reel-${{ steps.d.outputs.day }}
-          path: |
-            ${{ runner.temp }}/reel/reel.mp4
-            ${{ runner.temp }}/reel/script.txt
-            ${{ runner.temp }}/reel/voice_0*.wav
+          path: ${{ runner.temp }}/reel/reel.mp4
           retention-days: 7
           if-no-files-found: ignore
 

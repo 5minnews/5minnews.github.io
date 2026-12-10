@@ -66,11 +66,11 @@ def reel_picks(ed):
 
 
 def reel_caption(ed):
-    # 2026-12-11부터: 목소리 없는 '출근 전 알아 두면 좋은 5가지' 영상에 맞춘 글
+    # 2026-12-11부터: 목소리 없는 '출근 전 1분, 오늘 쓸모 있는 5가지' 영상에 맞춘 글
     d = date.fromisoformat(ed["date"])
     nums = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣"]
     titles = reel_picks(ed)
-    lines = [f"☕ {d.month}월 {d.day}일 {WD[d.weekday()]}요일, 출근 전 알아 두면 좋은 {len(titles)}가지", ""]
+    lines = [f"☕ {d.month}월 {d.day}일 {WD[d.weekday()]}요일, 출근 전 1분, 오늘 쓸모 있는 {len(titles)}가지", ""]
     lines += [f"{nums[k]} {t}" for k, t in enumerate(titles)]
     lines += ["", "나머지 기사·원문 링크·매일 아침 7시 알림은 프로필 링크(5minnews.github.io)에서!",
               "", TAGS + " #출근길뉴스"]

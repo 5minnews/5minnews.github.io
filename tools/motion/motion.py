@@ -4,6 +4,7 @@
 - 구성(2026-12-10 사용자 결정): 오프닝 → '출근 전 알아 두면 좋은 5가지'(1/5~5/5) → 끝 장면.
   5개는 아침 편집자(클로드)가 직장인에게 쓸모 있고 궁금한 기사로 골라 신문 JSON "reel" 에 적는다
   ([{"pick": "lead" | "money.2" ..., "hook": "짧은 머리말(선택)"}]). 없으면 1면·경제·국내·핫이슈·세계 첫 기사.
+- 2026-12-11부터: 기사에 "me"(💼 나한테는?)가 있으면 요약 밑에 빨간 '나한테는?' 상자로 함께 보여 준다(자리가 없으면 요약을 다 읽은 뒤 그 자리에).
 - 설명은 2~3줄: 기사 요약 전체(1면은 요약 앞 2문장, '왜 중요해?'는 안 넣음 — 12/10 사용자).
 - 제호는 영상 시작과 함께 바로 찍힌다(곡을 첫 강박 0.12초 앞에서 시작). 움직임은 0.6초 안팎으로 느긋하게.
 - 글이 머무는 시간 = 읽는 속도(CPS 글자/초) 기준. 장면 길이는 음악 박자(112BPM)에 맞춰 반올림.
@@ -310,7 +311,8 @@ def sents(s):
 
 
 def picks(ed):
-    """릴스 5개: [(라벨, 기사, 왜중요해 또는 None, 머리말)]. 기독교는 일반 시청자용이 아니라 뺀다."""
+    """릴스 5개: [(라벨, 기사, 나한테는? 또는 None, 머리말)]. 기독교는 일반 시청자용이 아니라 뺀다.
+    세 번째 칸은 예전엔 1면 '왜 중요해?'였지만(12/10 사용자: 릴스에선 뺌), 2026-12-11부터 기사의 'me'(💼 나한테는?)를 싣는다."""
     sec = {s["id"]: s for s in ed["sections"]}
     want = ed.get("reel") or [{"pick": p} for p in DEFAULT]
     out, seen = [], set()
@@ -327,7 +329,8 @@ def picks(ed):
                 sid, i = p.split(".")
                 if sid == "faith":
                     continue
-                it, why = sec[sid]["items"][int(i)], None
+                it = sec[sid]["items"][int(i)]
+                why = (it.get("me") or "").strip() or None  # 💼 나한테는? (12/10 사용자 결정)
         except (KeyError, IndexError, ValueError):
             print(f"릴스 고르기 무시: {p}", file=sys.stderr)
             continue
@@ -346,7 +349,8 @@ def picks(ed):
                             None, ""))
             else:
                 sid, i = p.split(".")
-                out.append((LABEL[sid], sec[sid]["items"][int(i)], None, ""))
+                it = sec[sid]["items"][int(i)]
+                out.append((LABEL[sid], it, (it.get("me") or "").strip() or None, ""))
     return out[:5]
 
 
@@ -443,7 +447,7 @@ def build(ed):
         t = tb + 0.6 + (chars(hook) + chars(it["t"]) + chars(body)) / CPS + 0.4
         if why:
             wbase, wti, wspans = card(why, F("Bold", 60), 88, border=RED, bg=(0xFF, 0xF4, 0xEE), shadow=RED,
-                                      tab="왜 중요해?", marks=False)
+                                      tab="나한테는?", marks=False)
             if y + wbase.height > 1620:  # 자리가 없으면 다 읽은 뒤 위 상자를 치우고 그 자리에
                 for e in body_els:
                     e.t1 = t - 0.28
@@ -480,7 +484,6 @@ def build(ed):
 
     t = head_t0
     for k, (name, it, why, hook) in enumerate(sel):
-        why = sents(why)[0] if why else None
         te, out = news(t, f"{k + 1}/{len(sel)}", name, "", it, why, hook)
         t = finish(t, te, out)
 

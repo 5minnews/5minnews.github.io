@@ -42,14 +42,36 @@ def caption(ed):
     return text[:2100]  # 인스타 글자 한도(2,200자) 안
 
 
-def reel_caption(ed):
-    d = date.fromisoformat(ed["date"])
+def reel_picks(ed):
+    """릴스에 나온 기사 5개의 제목(motion.py 와 같은 규칙: reel 필드, 없으면 1면·경제·국내·핫이슈·세계 첫 기사)."""
     sec = {s.get("id", s["name"]): s for s in ed["sections"]}
-    lines = [f"☕ {d.month}월 {d.day}일 {WD[d.weekday()]}요일, 출근 전 1분 뉴스", "",
-             f"📰 1면 — {ed['lead']['t']}"]
-    for key, ic, nm in (("money", "💰", "경제"), ("world", "🌍", "세계"), ("korea", "🏠", "국내"), ("hot", "🔥", "핫이슈")):
-        if key in sec:
-            lines.append(f"{ic} {nm} — {sec[key]['items'][0]['t']}")
+    want = [r.get("pick", "") for r in (ed.get("reel") or []) if isinstance(r, dict)]
+    out = []
+    for p in want + ["lead", "money.0", "korea.0", "hot.0", "world.0"]:
+        if len(out) >= 5:
+            break
+        try:
+            if p in ("lead", "good"):
+                t = ed[p]["t"]
+            else:
+                sid, i = p.split(".")
+                if sid == "faith":
+                    continue
+                t = sec[sid]["items"][int(i)]["t"]
+        except (KeyError, IndexError, ValueError, TypeError):
+            continue
+        if t not in out:
+            out.append(t)
+    return out
+
+
+def reel_caption(ed):
+    # 2026-12-11부터: 목소리 없는 '출근 전 알아 두면 좋은 5가지' 영상에 맞춘 글
+    d = date.fromisoformat(ed["date"])
+    nums = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣"]
+    titles = reel_picks(ed)
+    lines = [f"☕ {d.month}월 {d.day}일 {WD[d.weekday()]}요일, 출근 전 알아 두면 좋은 {len(titles)}가지", ""]
+    lines += [f"{nums[k]} {t}" for k, t in enumerate(titles)]
     lines += ["", "나머지 기사·원문 링크·매일 아침 7시 알림은 프로필 링크(5minnews.github.io)에서!",
               "", TAGS + " #출근길뉴스"]
     return "\n".join(lines)[:2100]
@@ -79,8 +101,9 @@ def post_reel(day, ed, video, dry):
     # 1) 릴스 상자 만들기 → 2) 영상 넘기기 → 3) 인스타 처리 끝날 때까지 기다리기. 방법마다 1~3을 하고, 실패하면 다음 방법.
     #    ① 공개 주소(video_url): 2026-12-10 실제 게시에서 성공한 방법이라 먼저.
     #    ② 파일 직접 올리기(rupload): 예비. 2026-12-10에는 0바이트 전송으로 계속 거부됨.
-    #    AI 정보 레이블(is_ai_generated): 메타 규정상 사실적인 AI 음성은 밝혀야 하고, 안 밝히면 추천 노출이 제한될 수 있음
-    #    (2026-12-09 판단). 혹시 이 값을 안 받아 주면 레이블 없이 다시 만들고 경고를 남긴다.
+    #    AI 정보 레이블(is_ai_generated): 2026-12-11부터 목소리는 없지만 배경음악이 AI(구글 Lyria, SynthID 워터마크)로
+    #    만든 곡이라 그대로 켠다(메타가 워터마크로 스스로 감지해 붙일 수도 있어, 먼저 밝히는 편이 안전 — 2026-12-10 판단).
+    #    혹시 이 값을 안 받아 주면 레이블 없이 다시 만들고 경고를 남긴다.
     url = os.environ.get("REEL_URL", "").strip()
     tries = ([("공개 주소로 넘기기(video_url)", "video_url")] if url else []) + [("파일 직접 올리기", "bytes")]
     cid = None

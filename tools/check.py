@@ -38,6 +38,10 @@ CHG_RE = re.compile(r"^[+\-]?\d[\d,]*(\.\d+)?(%|원)$")
 MARKET_MAX_AGE = 5  # 주말·연휴를 넘겨도 마지막 거래일 마감이면 됨
 # 2026-12-10 신문부터: 최근 신문과 같은 기사·같은 소식 반복 금지, 기독교 코너 언론사 고르게.
 REPEAT_FROM = date(2026, 12, 10)
+# 2026-12-11 신문부터: 인스타 릴스용 5가지(reel). 없으면 경고(영상은 기본 순서로 만들어짐), 형식이 틀리면 오류.
+REEL_FROM = date(2026, 12, 11)
+REEL_N, HOOK_MAX = 5, 20
+REEL_PICK = re.compile(r"^(lead|good|(world|korea|money|hot)\.[0-3])$")
 REPEAT_DAYS = 3        # 며칠 전 신문까지 비교할지
 SIMILAR = 0.33         # 제목(+요약) 글자쌍 겹침 비율. 이 이상이면 '같은 소식'으로 본다
 MAX_FOLLOW = 2         # 새 진전이 있는 후속 기사("follow": true)는 하루 최대 2개
@@ -142,6 +146,46 @@ def check_market(f, m, ed_date, strict):
         warn(f, f"market.say가 길어요({len(say)}자, 45자 이하 권장)")
 
 
+def check_reel(f, ed, secs):
+    """인스타 릴스 5가지: [{"pick": "lead" | "good" | "코너id.번호(0~3)", "hook": "20자 이내"}] (2026-12-11부터)."""
+    reel = ed.get("reel")
+    if reel is None:
+        warn(f, "인스타 릴스 5가지(reel)가 없어요 — 영상은 1면·경제·국내·핫이슈·세계 첫 기사로 만들어져요")
+        return
+    if not isinstance(reel, list) or len(reel) != REEL_N:
+        err(f, f"reel은 {REEL_N}개짜리 목록이어야 해요(지금 {len(reel) if isinstance(reel, list) else type(reel).__name__})")
+        return
+    items = {s.get("id"): (s.get("items") or []) for s in secs if isinstance(s, dict)}
+    seen, per = set(), {}
+    for k, r in enumerate(reel, 1):
+        if not isinstance(r, dict):
+            err(f, f"reel {k}번은 {{\"pick\": …, \"hook\": …}} 꼴이어야 해요")
+            continue
+        p = str(r.get("pick", "")).strip()
+        if p.startswith("faith"):
+            err(f, f"reel {k}번: 기독교 기사는 릴스에 넣지 않아요({p})")
+            continue
+        if not REEL_PICK.match(p):
+            err(f, f"reel {k}번 pick이 이상해요: {p!r} (lead, good, 또는 world/korea/money/hot.0~3)")
+            continue
+        if p in seen:
+            err(f, f"reel {k}번: 같은 기사를 두 번 골랐어요({p})")
+        seen.add(p)
+        if "." in p:
+            sid, i = p.split(".")
+            if int(i) >= len(items.get(sid, [])):
+                err(f, f"reel {k}번: {p} 기사가 없어요")
+            per[sid] = per.get(sid, 0) + 1
+        elif not isinstance(ed.get(p), dict):
+            err(f, f"reel {k}번: {p} 기사가 없어요")
+        hook = str(r.get("hook", "") or "")
+        if len(hook.strip()) > HOOK_MAX:
+            err(f, f"reel {k}번 hook이 길어요({len(hook.strip())}자, {HOOK_MAX}자 이하): {hook}")
+    for sid, n in per.items():
+        if n > 2:
+            warn(f, f"reel에 {sid} 코너 기사가 {n}개예요(최대 2개 권장)")
+
+
 def check_edition(path):
     f = path.name
     try:
@@ -208,6 +252,9 @@ def check_edition(path):
         err(f, "push(아침 알림 문구)가 비어 있어요")
     elif len(push) > 40:
         warn(f, f"push 문구가 길어요({len(push)}자, 40자 이하 권장)")
+
+    if ed.get("reel") is not None or ed_date >= REEL_FROM:
+        check_reel(f, ed, secs)
 
     urls = [it.get("url") for it in [ed.get("lead"), ed.get("good")] if isinstance(it, dict)]
     urls += [it.get("url") for s in secs if isinstance(s, dict) for it in (s.get("items") or []) if isinstance(it, dict)]

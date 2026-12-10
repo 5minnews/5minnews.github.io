@@ -17,7 +17,9 @@ from pathlib import Path
 KST = timezone(timedelta(hours=9))
 SITE = "https://5minnews.github.io/"
 ROOT = Path(__file__).resolve().parent.parent
-SEGMENTS = ["Total Subscriptions", "Subscribed Users", "Active Subscriptions", "All"]
+# 2026-12-10 대시보드 확인: 이 앱의 기본 묶음 이름은 "Total Users". 예전 목록(Total Subscriptions 등)은 없는 이름이라
+# 매번 "All included players are not subscribed"가 찍혀 구독자 0명처럼 보였음(실제로는 All로 2명에게 전달).
+SEGMENTS = ["Total Users", "All"]
 
 
 def main():
@@ -50,6 +52,8 @@ def main():
         "headings": {"en": "오분뉴스", "ko": "오분뉴스"},
         "contents": {"en": text, "ko": text},
         "url": SITE + "?src=push",  # 방문자 통계(GoatCounter)에서 알림으로 들어온 수를 세기 위한 표시
+        # 2026-12-10: 기본(Normal)이면 안드로이드가 화면 꺼진 절전 상태에서 알림을 미뤄 "안 온 것"처럼 보임 → 높음(10)
+        "priority": 10,
     }
     send_at = now.replace(hour=7, minute=0, second=0, microsecond=0)
     if not test and now < send_at:

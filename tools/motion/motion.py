@@ -31,6 +31,7 @@ TJ = json.loads(THEME_JSON.read_text())
 BEAT = 60 / float(TJ.get("bpm", 112))
 W, H, FPS = 1080, 1920, 30
 CPS = float(os.environ.get("MOTION_CPS", 10))  # 읽는 속도(공백 뺀 글자/초). 12/10 사용자: 다 읽고 기다리는 느낌 → 9에서 10으로
+REST = 0.0  # 다 읽은 뒤 더 머무는 시간(초). 12/11 사용자: 컷마다 다 읽고 1초쯤 기다린다 → 1.0에서 0으로(박자 맞춤으로 0~0.5초는 남음)
 MAX_SEC = 61.0  # 영상 길이 목표(첫 화면 '출근 전 1분')
 BG = (0xEF, 0xE6, 0xD2)
 PAPER = (0xFF, 0xFC, 0xF4)
@@ -592,7 +593,7 @@ def build(ed, cps=CPS):
         out.append(Line(X0, W - X0, 490, 6, INK, t0 + 0.15, 0.7))
         y = 530
         # 12/10 사용자 요청: 머리말·제목·설명이 기다림 없이 한꺼번에(1초 안에 차례로, 움직임은 느긋하게) 나온다.
-        # 장면 길이 = 화면 글 전체 글자 수 / cps + 앞뒤 여유.
+        # 장면 길이 = 글이 나오는 0.7초 + 화면 글 전체 글자 수 / cps + REST, 그다음 박자에 맞춰 올림.
         if hook:  # 머리말(빨간 작은 글씨, 기사 요약에 있는 사실만)
             hki = text_img(hook, F("Black", 56), MAXW, RED, 72, marks=False)[0]
             out.append(El(hki, X0, y, t0 + 0.25, "up", 0.55))
@@ -627,7 +628,7 @@ def build(ed, cps=CPS):
         if why:
             out.append(El(wti, X0, yw, tb + 0.25, "pop", 0.6, base=wbase))
         # 읽는 시간 = 화면 글 전체 글자 수 / CPS
-        t = tb + 0.6 + (chars(hook) + chars(it["t"]) + chars(body) + chars(why or "")) / cps + 0.4
+        t = tb + (chars(hook) + chars(it["t"]) + chars(body) + chars(why or "")) / cps + REST
         # 기사 부분(제목 아래)을 남는 자리의 30%만큼 내려 화면 가운데 쪽으로
         bottom = 0
         for e in out:

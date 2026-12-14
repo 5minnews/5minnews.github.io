@@ -12,6 +12,10 @@
   예전 'Instagram 로그인' 토큰이면 graph.instagram.com 을 쓴다. 어느 쪽인지 시작할 때 자동으로 알아낸다(IG_API_BASE로 고정 가능).
 - 이미지는 사이트에 올라간 JPEG 주소(https://5minnews.github.io/sns/날짜/card_01.jpg …)로 넘긴다(API 규칙: 공개 주소의 JPEG).
 - 토큰은 화면·로그에 절대 찍지 않는다. 요청 본문/헤더로만 보낸다.
+- 2026-12-14: 12/13·12/14 아침 media_publish가 403 'Application request limit reached'(메타 앱 요청 한도)를 돌려줬지만
+  실제로는 게시돼 있었다. 그래서 ① 한도 오류는 1분 쉬고 다시(게시 요청만 예외: 먼저 실제로 올라갔는지 확인)
+  ② 게시 전에 같은 날짜 글이 이미 인스타에 있으면 기록만 남기고 건너뜀(중복 게시 방지) ③ 상태 확인 간격을 늘려 호출 수를 줄임.
+  카드·릴스 워크플로는 같은 concurrency 묶음(instagram)으로 하나씩 돈다.
 """
 import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import date
@@ -25,6 +29,7 @@ API = HOSTS[0] + VER
 ROOT = Path(__file__).resolve().parent.parent
 WD = "월화수목금토일"
 TAGS = "#오분뉴스 #아침뉴스 #뉴스요약 #오늘의뉴스 #5분뉴스"
+RATE_WORDS = ("request limit", "too many calls", "rate limit", "limit reached")
 
 
 def caption(ed):
@@ -98,6 +103,9 @@ def post_reel(day, ed, video, dry):
     if not uid or not token:
         sys.exit("GitHub Secrets에 IG_USER_ID, IG_ACCESS_TOKEN을 넣어 주세요")
     pick_api(uid, token)
+    head = cap.split("\n", 1)[0].strip()
+    if already_posted(uid, token, head, rec, "릴스는"):
+        return
     # 1) 릴스 상자 만들기 → 2) 영상 넘기기 → 3) 인스타 처리 끝날 때까지 기다리기. 방법마다 1~3을 하고, 실패하면 다음 방법.
     #    ① 공개 주소(video_url): 2026-12-10 실제 게시에서 성공한 방법이라 먼저.
     #    ② 파일 직접 올리기(rupload): 예비. 2026-12-10에는 0바이트 전송으로 계속 거부됨.
@@ -124,11 +132,8 @@ def post_reel(day, ed, video, dry):
         time.sleep(10)
     if not cid:
         sys.exit("릴스 영상을 어떤 방법으로도 넘기지 못했어요(위 경고 참고)")
-    mid = call("POST", f"{uid}/media_publish", {"creation_id": cid}, token)["id"]
-    link = call("GET", mid, {"fields": "permalink"}, token).get("permalink", "")
-    rec.parent.mkdir(parents=True, exist_ok=True)
-    rec.write_text(f"{mid}\n{link}\n", encoding="utf-8")
-    print(f"릴스 게시 완료: {link or mid}")
+    mid = publish(uid, token, cid, head)
+    print(f"릴스 게시 완료: {record(rec, mid, token)}")
 
 
 def reel_container(uid, token, cap, video_url=None):
@@ -201,32 +206,93 @@ def pick_api(uid, token):
     sys.exit("토큰이나 IG_USER_ID가 맞지 않아요(계정 조회 실패). GitHub Secrets 값을 확인해 주세요")
 
 
-def call(method, path, params, token, soft=False):
+def is_rate(msg):
+    return any(w in (msg or "").lower() for w in RATE_WORDS)
+
+
+def call(method, path, params, token, soft=False, retry=True):
+    """API 호출. 요청 한도 오류면 1분 쉬고 다시(최대 9번). retry=False면 한 번만(게시 요청용)."""
     data = urllib.parse.urlencode(params).encode() if method == "POST" else None
     url = API + path + ("" if method == "POST" else "?" + urllib.parse.urlencode(params))
-    req = urllib.request.Request(url, data=data, method=method, headers={"Authorization": f"Bearer {token}"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", "replace")
+    for n in range(10):
+        req = urllib.request.Request(url, data=data, method=method, headers={"Authorization": f"Bearer {token}"})
         try:
-            msg = json.loads(body).get("error", {}).get("message", body)
-        except ValueError:
-            msg = body
-        if soft:
-            return {"_error": msg}
-        sys.exit(f"인스타 API 오류({e.code}) {path}: {msg[:300]}")
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "replace")
+            try:
+                msg = json.loads(body).get("error", {}).get("message", body)
+            except ValueError:
+                msg = body
+            # 메타가 알려 주는 사용량(토큰 없음, 진단용)
+            usage = {k: e.headers.get(k) for k in ("X-App-Usage", "X-Business-Use-Case-Usage") if e.headers.get(k)}
+            if usage:
+                print(f"  API 사용량: {usage}")
+            if retry and is_rate(msg) and n < 9:
+                print(f"::warning::인스타 API 요청 한도({msg[:80]}) — 1분 쉬고 다시 ({n + 1}/9)")
+                time.sleep(60)
+                continue
+            if soft:
+                return {"_error": msg}
+            sys.exit(f"인스타 API 오류({e.code}) {path}: {msg[:300]}")
+
+
+def find_posted(uid, token, head):
+    """최근 게시물 중 글 첫 줄이 head와 같은 것의 id(없으면 None). 날짜가 첫 줄에 있어 날마다 다르다."""
+    r = call("GET", f"{uid}/media", {"fields": "id,caption", "limit": "15"}, token, soft=True)
+    for m in r.get("data", []):
+        if (m.get("caption") or "").split("\n", 1)[0].strip() == head:
+            return m["id"]
+    return None
+
+
+def record(path, mid, token):
+    """게시 기록 파일(같은 날 두 번 안 올리게). 반환: 게시물 주소(못 받으면 id)."""
+    link = call("GET", mid, {"fields": "permalink"}, token, soft=True).get("permalink", "")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"{mid}\n{link}\n", encoding="utf-8")
+    return link or mid
+
+
+def already_posted(uid, token, head, path, what):
+    """같은 날짜 글이 이미 인스타에 있으면 기록만 남기고 True."""
+    mid = find_posted(uid, token, head)
+    if not mid:
+        return False
+    print(f"오늘 {what} 이미 인스타에 있어요 — 게시하지 않고 기록만 남김: {record(path, mid, token)}")
+    return True
+
+
+def publish(uid, token, cid, head):
+    """상자를 게시한다. 오류 응답이어도 실제로 올라갔을 수 있어(2026-12-13·14), 먼저 확인한 뒤에만 다시 시도한다."""
+    for n in range(10):
+        r = call("POST", f"{uid}/media_publish", {"creation_id": cid}, token, soft=True, retry=False)
+        if r.get("id"):
+            return r["id"]
+        err = r.get("_error", "")
+        print(f"::warning::게시 요청 오류: {err[:200]}")
+        time.sleep(20)
+        mid = find_posted(uid, token, head)
+        if mid:
+            print("오류 응답이었지만 실제로는 게시됐어요")
+            return mid
+        if not is_rate(err) or n == 9:
+            sys.exit(f"게시 실패: {err[:300]}")
+        print(f"  요청 한도라 1분 쉬고 다시 ({n + 1}/9)")
+        time.sleep(40)
 
 
 def wait_ready(cid, token, what):
-    for _ in range(30):
+    # 2026-12-14: 4초마다 → 처음 3초 뒤, 그다음 8초마다(요청 한도 때문에 호출 수를 줄임)
+    time.sleep(3)
+    for _ in range(15):
         st = call("GET", cid, {"fields": "status_code"}, token).get("status_code")
         if st == "FINISHED":
             return
         if st in ("ERROR", "EXPIRED"):
             sys.exit(f"{what} 준비 실패: {st}")
-        time.sleep(4)
+        time.sleep(8)
     sys.exit(f"{what} 준비가 2분 안에 끝나지 않았어요")
 
 
@@ -257,6 +323,9 @@ def main():
     if not uid or not token:
         sys.exit("GitHub Secrets에 IG_USER_ID, IG_ACCESS_TOKEN을 넣어 주세요")
     pick_api(uid, token)
+    head = cap.split("\n", 1)[0].strip()
+    if already_posted(uid, token, head, ROOT / "sns" / day / "posted.txt", "카드뉴스는"):
+        return
     # 사이트에 이미지가 실제로 열리는지 먼저 확인(Pages 배포가 늦을 수 있음)
     for u in urls:
         for _ in range(40):
@@ -276,10 +345,8 @@ def main():
         children.append(cid)
     car = call("POST", f"{uid}/media", {"media_type": "CAROUSEL", "children": ",".join(children), "caption": cap}, token)["id"]
     wait_ready(car, token, "카드뉴스 묶음")
-    mid = call("POST", f"{uid}/media_publish", {"creation_id": car}, token)["id"]
-    link = call("GET", mid, {"fields": "permalink"}, token).get("permalink", "")
-    (ROOT / "sns" / day / "posted.txt").write_text(f"{mid}\n{link}\n", encoding="utf-8")
-    print(f"게시 완료: {link or mid}")
+    mid = publish(uid, token, car, head)
+    print(f"게시 완료: {record(ROOT / 'sns' / day / 'posted.txt', mid, token)}")
 
 
 if __name__ == "__main__":

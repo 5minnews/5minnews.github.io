@@ -21,8 +21,9 @@ on:
 permissions:
   contents: write
 
+# 카드·릴스는 같은 묶음 → 동시에 돌지 않고 하나씩(인스타 API 요청 한도, 2026-12-14)
 concurrency:
-  group: insta
+  group: instagram
   cancel-in-progress: false
 
 jobs:
